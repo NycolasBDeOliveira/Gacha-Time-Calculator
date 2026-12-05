@@ -1,4 +1,3 @@
-
 const money = document.getElementById("money");
 const stars = document.getElementById("stars");
 const speed = document.getElementById("speed");
@@ -12,7 +11,7 @@ const translations = {
     pt: {
         subtitle: "Calcule por quanto tempo seu dinheiro será suficiente para roletar.",
         moneyLabel: "💸 Dinheiro disponível",
-        moneyPlaceholder: "Ex: 100K, 10M, 1B",
+        moneyPlaceholder: "Ex: 100K, 10M, 1B, 1T",
         starsLabel: "⭐ Estrelas por abertura",
         speedLabel: "⚡ Velocidade",
         vipLabel: "👑 Gamepass VIP",
@@ -30,14 +29,17 @@ const translations = {
         fastBonus: "Fast Open + 25%",
         disabled: "Desativado",
         enabled: "Ativado (25% de desconto)",
-        worlds: ["Mundo 1", "Mundo 2", "Mundo 3", "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"],
+        worlds: [
+            "Mundo 1", "Mundo 2", "Mundo 3",
+            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"
+        ],
         locale: "pt-BR"
     },
 
     en: {
         subtitle: "Calculate how long your money will last while rolling.",
         moneyLabel: "💸 Available Money",
-        moneyPlaceholder: "Ex: 100K, 10M, 1B",
+        moneyPlaceholder: "Ex: 100K, 10M, 1B, 1T",
         starsLabel: "⭐ Stars per Opening",
         speedLabel: "⚡ Speed",
         vipLabel: "👑 VIP Gamepass",
@@ -55,14 +57,17 @@ const translations = {
         fastBonus: "Fast Open + 25%",
         disabled: "Disabled",
         enabled: "Enabled (25% discount)",
-        worlds: ["World 1", "World 2", "World 3", "World 4", "World 5", "World 6", "World 7"],
+        worlds: [
+            "World 1", "World 2", "World 3",
+            "World 4", "World 5", "World 6", "World 7"
+        ],
         locale: "en-US"
     },
 
     es: {
         subtitle: "Calcula cuánto tiempo durará tu dinero al hacer tiradas.",
         moneyLabel: "💸 Dinero disponible",
-        moneyPlaceholder: "Ej: 100K, 10M, 1B",
+        moneyPlaceholder: "Ej: 100K, 10M, 1B, 1T",
         starsLabel: "⭐ Estrellas por apertura",
         speedLabel: "⚡ Velocidad",
         vipLabel: "👑 Gamepass VIP",
@@ -80,7 +85,10 @@ const translations = {
         fastBonus: "Apertura rápida + 25%",
         disabled: "Desactivado",
         enabled: "Activado (25% de descuento)",
-        worlds: ["Mundo 1", "Mundo 2", "Mundo 3", "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"],
+        worlds: [
+            "Mundo 1", "Mundo 2", "Mundo 3",
+            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"
+        ],
         locale: "es-ES"
     }
 };
@@ -98,7 +106,7 @@ function format(value) {
     );
 }
 
-// Converte K, M e B em valores numéricos
+// Converte K, M, B e T em valores numéricos
 function parseMoney(value) {
     const normalized = value.trim().toUpperCase().replace(",", ".");
     const match = normalized.match(/^(\d+(?:\.\d+)?)\s*([KMBT])?$/);
@@ -111,23 +119,23 @@ function parseMoney(value) {
     const multipliers = {
         K: 1_000,
         M: 1_000_000,
-        B: 1_000_000_000
+        B: 1_000_000_000,
         T: 1_000_000_000_000
     };
 
     return number * (multipliers[suffix] || 1);
 }
 
-// Converte valores numéricos para K, M e B
+// Converte valores numéricos para K, M, B e T
 function abbreviateMoney(value) {
     if (!Number.isFinite(value)) return value;
 
     const abs = Math.abs(value);
 
     if (abs >= 1_000_000_000_000) {
-    return (value / 1_000_000_000_000)
-        .toString()
-        .replace(".", ",") + "T";
+        return (value / 1_000_000_000_000)
+            .toString()
+            .replace(".", ",") + "T";
     }
 
     if (abs >= 1_000_000_000) {
@@ -207,7 +215,7 @@ function translatePage(language) {
         "12.5K",
         "50K",
         "200K",
-        "1.150M"
+        "1.15M"
     ];
 
     Array.from(world.options).forEach((option, index) => {
@@ -275,7 +283,7 @@ function calculate() {
     // Custo de cada abertura
     const costPerOpening = starsPerOpening * discountedCostPerStar;
 
-    // Quantidade de aberturas possíveis com o dinheiro disponível
+    // Quantidade de aberturas possíveis
     const totalOpenings = Math.floor(
         availableMoney / costPerOpening
     );
