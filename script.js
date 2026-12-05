@@ -31,7 +31,8 @@ const translations = {
         enabled: "Ativado (25% de desconto)",
         worlds: [
             "Mundo 1", "Mundo 2", "Mundo 3",
-            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"
+            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7",
+            "Mundo 8"
         ],
         locale: "pt-BR"
     },
@@ -59,7 +60,8 @@ const translations = {
         enabled: "Enabled (25% discount)",
         worlds: [
             "World 1", "World 2", "World 3",
-            "World 4", "World 5", "World 6", "World 7"
+            "World 4", "World 5", "World 6", "World 7",
+            "World 8"
         ],
         locale: "en-US"
     },
@@ -87,7 +89,8 @@ const translations = {
         enabled: "Activado (25% de descuento)",
         worlds: [
             "Mundo 1", "Mundo 2", "Mundo 3",
-            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7"
+            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7",
+            "Mundo 8"
         ],
         locale: "es-ES"
     }
@@ -215,7 +218,8 @@ function translatePage(language) {
         "12.5K",
         "50K",
         "200K",
-        "1.15M"
+        "1.15M",
+        "5M"
     ];
 
     Array.from(world.options).forEach((option, index) => {
