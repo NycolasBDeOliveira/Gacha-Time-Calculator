@@ -101,7 +101,7 @@ function format(value) {
 // Converte K, M e B em valores numéricos
 function parseMoney(value) {
     const normalized = value.trim().toUpperCase().replace(",", ".");
-    const match = normalized.match(/^(\d+(?:\.\d+)?)\s*([KMB])?$/);
+    const match = normalized.match(/^(\d+(?:\.\d+)?)\s*([KMBT])?$/);
 
     if (!match) return NaN;
 
@@ -112,6 +112,7 @@ function parseMoney(value) {
         K: 1_000,
         M: 1_000_000,
         B: 1_000_000_000
+        T: 1_000_000_000_000
     };
 
     return number * (multipliers[suffix] || 1);
@@ -122,6 +123,12 @@ function abbreviateMoney(value) {
     if (!Number.isFinite(value)) return value;
 
     const abs = Math.abs(value);
+
+    if (abs >= 1_000_000_000_000) {
+    return (value / 1_000_000_000_000)
+        .toString()
+        .replace(".", ",") + "T";
+    }
 
     if (abs >= 1_000_000_000) {
         return (value / 1_000_000_000)
