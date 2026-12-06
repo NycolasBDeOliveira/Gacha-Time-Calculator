@@ -614,7 +614,7 @@ function translate() {
     // Botões e rodapé
     resetButton.textContent = t.reset;
     copyButton.textContent = t.copy;
-    $("footer").textContent = t.footer;
+    document.querySelector("footer p").textContent = t.footer;
 
     // Placeholder
     money.placeholder = t.moneyPlaceholder;
