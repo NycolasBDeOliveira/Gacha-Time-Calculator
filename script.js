@@ -266,7 +266,7 @@ const TEXT = {
         copy: "📋 Copiar resultado",
         copied: "✅ Copiado!",
 
-        footer: "Desenvolvido por: Nycolxsx e Zenox",
+        footer: "Desenvolvido por: Nycolxs e Zenox",
 
         speeds: [
             "Normal (1x)",
@@ -323,7 +323,7 @@ const TEXT = {
         copy: "📋 Copy result",
         copied: "✅ Copied!",
 
-        footer: "Developed by: Nycolxsx and Zenox",
+        footer: "Developed by: Nycolxs and Zenox",
 
         speeds: [
             "Normal (1x)",
@@ -380,7 +380,7 @@ const TEXT = {
         copy: "📋 Copiar resultado",
         copied: "✅ ¡Copiado!",
 
-        footer: "Desarrollado por: Nycolxsx y Zenox",
+        footer: "Desarrollado por: Nycolxs y Zenox",
 
         speeds: [
             "Normal (1x)",
