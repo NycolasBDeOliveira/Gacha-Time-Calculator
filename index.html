@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
@@ -5,23 +6,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#101116">
     <title>Gacha Calculator</title>
+
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎰</text></svg>">
+
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
 </head>
+
 <body>
 <main class="container">
+
     <header class="header">
         <div class="heading">
             <h1>🎰 Gacha Calculator</h1>
             <p class="subtitle" id="subtitle"></p>
         </div>
+
         <div class="toolbar">
             <div class="language-switch" role="group" aria-label="Language">
                 <button type="button" class="language-btn active" data-lang="pt" aria-pressed="true">🇧🇷 PT</button>
                 <button type="button" class="language-btn" data-lang="en" aria-pressed="false">🇺🇸 EN</button>
                 <button type="button" class="language-btn" data-lang="es" aria-pressed="false">🇪🇸 ES</button>
             </div>
+
             <button type="button" class="theme-button" id="themeButton" aria-label="Alterar tema" title="Alterar tema">☀️</button>
         </div>
     </header>
@@ -33,6 +40,7 @@
     </nav>
 
     <section class="card" id="mainInputs">
+
         <div id="moneyField" class="field">
             <label for="money" id="moneyLabel"></label>
             <input id="money" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="0">
@@ -45,6 +53,7 @@
                 <input id="reverseTime" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="10">
                 <div class="hint" id="reverseTimeHint"></div>
             </div>
+
             <div class="field">
                 <label for="reverseUnit" id="reverseUnitLabel"></label>
                 <select id="reverseUnit"></select>
@@ -62,6 +71,7 @@
                 <label for="speed" id="speedLabel"></label>
                 <select id="speed"></select>
             </div>
+
             <div class="field">
                 <label for="vip" id="vipLabel"></label>
                 <select id="vip"></select>
@@ -72,33 +82,68 @@
             <label for="world" id="worldLabel"></label>
             <select id="world"></select>
         </div>
+
     </section>
 
     <section class="result" id="timeResult" aria-live="polite">
         <h2 id="resultTitle"></h2>
         <div class="time" id="time">0h 00min 00s</div>
+
         <div class="stats">
-            <div class="stat"><span id="openLabel"></span><strong id="openings">0</strong></div>
-            <div class="stat"><span id="totalStarsLabel"></span><strong id="totalStars">0</strong></div>
-            <div class="stat"><span id="usedLabel"></span><strong id="used">0</strong></div>
-            <div class="stat money"><span id="leftLabel"></span><strong id="left">0</strong></div>
+            <div class="stat">
+                <span id="openLabel"></span>
+                <strong id="openings">0</strong>
+            </div>
+
+            <div class="stat">
+                <span id="totalStarsLabel"></span>
+                <strong id="totalStars">0</strong>
+            </div>
+
+            <div class="stat">
+                <span id="usedLabel"></span>
+                <strong id="used">0</strong>
+            </div>
+
+            <div class="stat money">
+                <span id="leftLabel"></span>
+                <strong id="left">0</strong>
+            </div>
         </div>
+
         <div class="ladder" id="ladder"></div>
     </section>
 
     <section class="result" id="reverseResult" hidden aria-live="polite">
         <h2 id="reverseResultTitle"></h2>
+
         <div class="stats reverse-stats">
-            <div class="stat money"><span id="requiredMoneyLabel"></span><strong id="requiredMoney">0</strong></div>
-            <div class="stat"><span id="requiredOpeningsLabel"></span><strong id="requiredOpenings">0</strong></div>
+            <div class="stat money">
+                <span id="requiredMoneyLabel"></span>
+                <strong id="requiredMoney">0</strong>
+            </div>
+
+            <div class="stat">
+                <span id="requiredOpeningsLabel"></span>
+                <strong id="requiredOpenings">0</strong>
+            </div>
         </div>
     </section>
 
     <section class="result" id="compareResult" hidden>
         <h2 id="compareTitle"></h2>
+
         <div class="table-wrap">
             <table>
-                <thead><tr><th id="compareWorldHead"></th><th id="compareCostHead"></th><th id="compareOpenHead"></th><th id="compareTimeHead"></th></tr></thead>
+                <thead>
+                    <tr>
+                        <th id="compareWorldHead"></th>
+                        <th id="compareCostHead"></th>
+                        <th id="compareOpenHead"></th>
+                        <th id="compareTimeHead"></th>
+                    </tr>
+                </thead>
+
                 <tbody id="compareBody"></tbody>
             </table>
         </div>
@@ -106,9 +151,11 @@
 
     <button type="button" class="copy-button" id="copyButton"></button>
     <button type="button" class="reset-button" id="resetButton"></button>
+
     <footer>
-        <p id="footer">Desenvolvido por: Nycolxsx e Zenox</p>
+        <p>Desenvolvido por: Nycolxsx e Zenox</p>
     </footer>
+
 </main>
 </body>
 </html>
