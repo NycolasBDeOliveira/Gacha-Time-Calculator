@@ -266,7 +266,7 @@ const TEXT = {
         copy: "📋 Copiar resultado",
         copied: "✅ Copiado!",
 
-        footer: "Gacha Time Calculator • Cálculo automático",
+        footer: "Desenvolvido por: Nycolxsx e Zenox",
 
         speeds: [
             "Normal (1x)",
@@ -323,7 +323,7 @@ const TEXT = {
         copy: "📋 Copy result",
         copied: "✅ Copied!",
 
-        footer: "Gacha Time Calculator • Automatic calculation",
+        footer: "Developed by: Nycolxsx and Zenox",
 
         speeds: [
             "Normal (1x)",
@@ -380,7 +380,7 @@ const TEXT = {
         copy: "📋 Copiar resultado",
         copied: "✅ ¡Copiado!",
 
-        footer: "Gacha Time Calculator • Cálculo automático",
+        footer: "Desarrollado por: Nycolxsx y Zenox",
 
         speeds: [
             "Normal (1x)",
