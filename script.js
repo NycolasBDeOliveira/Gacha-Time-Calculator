@@ -1,363 +1,1165 @@
-const money = document.getElementById("money");
-const stars = document.getElementById("stars");
-const speed = document.getElementById("speed");
-const vip = document.getElementById("vip");
-const world = document.getElementById("world");
 
-const resetButton = document.getElementById("resetButton");
+/* =========================================
+   ELEMENTOS HTML
+========================================= */
 
-// Traduções
-const translations = {
+const $ = id => document.getElementById(id);
+
+const money = $("money");
+const stars = $("stars");
+const speed = $("speed");
+const vip = $("vip");
+const world = $("world");
+
+const reverseTime = $("reverseTime");
+const reverseUnit = $("reverseUnit");
+
+const resetButton = $("resetButton");
+const copyButton = $("copyButton");
+const themeButton = $("themeButton");
+
+/* =========================================
+   ABREVIAÇÕES NUMÉRICAS
+   K, M, B, T, Qa, Qi... aa, ab...
+========================================= */
+
+const NAMED = [
+    "", "K", "M", "B", "T", "Qa", "Qi", "Sx",
+    "Sp", "Oc", "No", "Dc", "UDc", "DDc", "TDc",
+    "QaDc", "QiDc", "SxDc", "SpDc", "OcDc", "NoDc", "Vg"
+];
+
+const reserved = {};
+const names = NAMED.slice();
+const byName = {};
+
+let genLen = 2;
+let genK = 0;
+
+const MAX_TIER = 10000;
+const MAX_EXP = MAX_TIER * 3;
+
+NAMED.forEach((name, index) => {
+    reserved[name.toLowerCase()] = true;
+
+    if (index) {
+        byName[name.toLowerCase()] = index;
+    }
+});
+
+function genName(length, k) {
+    let result = "";
+
+    for (let i = 0; i < length; i++) {
+        result = String.fromCharCode(97 + (k % 26)) + result;
+        k = Math.floor(k / 26);
+    }
+
+    return result;
+}
+
+function extendNames() {
+    for (;;) {
+        if (genK >= Math.pow(26, genLen)) {
+            genLen++;
+            genK = 0;
+            continue;
+        }
+
+        const name = genName(genLen, genK++);
+
+        if (reserved[name]) continue;
+
+        names.push(name);
+        byName[name] = names.length - 1;
+
+        return;
+    }
+}
+
+function ensureTier(tier) {
+    while (names.length <= tier) {
+        extendNames();
+    }
+}
+
+/* =========================================
+   FORMATAÇÃO E CONVERSÃO DE VALORES
+========================================= */
+
+let LANG = "pt";
+let SEP = ",";
+
+// Formata números grandes com abreviações
+function formatMoney(value, decimals = 2) {
+    if (value < 1000n) {
+        return value.toString();
+    }
+
+    const str = value.toString();
+    let tier = Math.floor((str.length - 1) / 3);
+
+    ensureTier(tier);
+
+    let power = 10n ** BigInt(tier * 3);
+    const scale = 10n ** BigInt(decimals);
+
+    let rounded = (value * scale + power / 2n) / power;
+
+    if (rounded >= 1000n * scale) {
+        tier++;
+        ensureTier(tier);
+
+        power *= 1000n;
+        rounded = (value * scale + power / 2n) / power;
+    }
+
+    const fraction = (rounded % scale)
+        .toString()
+        .padStart(decimals, "0")
+        .replace(/0+$/, "");
+
+    return (
+        (rounded / scale).toString() +
+        (fraction ? SEP + fraction : "") +
+        names[tier]
+    );
+}
+
+// Adiciona separadores de milhares
+function group(value) {
+    return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+// Converte valores como K, M, B, T, Qa e Qi
+function parseAmount(input) {
+    const text = String(input).replace(/\s+/g, "");
+
+    if (!text) return 0n;
+
+    const match = text.match(/^([0-9.,]*)(?:e([+-]?\d+))?([a-z]*)$/i);
+
+    if (!match || !match[1]) return null;
+
+    let number = match[1];
+
+    // Reconhece separadores de milhares
+    if (/^\d{1,3}([.,]\d{3})+$/.test(number)) {
+        number = number.replace(/[.,]/g, "");
+    } else {
+        number = number.replace(",", ".");
+
+        if ((number.match(/\./g) || []).length > 1) {
+            return null;
+        }
+    }
+
+    const parts = number.split(".");
+    const integer = parts[0] || "0";
+    const fraction = parts[1] || "";
+
+    let exponent = match[2] ? parseInt(match[2], 10) : 0;
+
+    // Identifica o sufixo numérico
+    if (match[3]) {
+        const suffix = match[3].toLowerCase();
+
+        let tier = byName[suffix];
+
+        while (tier === undefined && names.length < MAX_TIER) {
+            extendNames();
+            tier = byName[suffix];
+        }
+
+        if (tier === undefined) return null;
+
+        exponent += tier * 3;
+    }
+
+    const finalExponent = exponent - fraction.length;
+
+    if (exponent > MAX_EXP || finalExponent < -100000) {
+        return null;
+    }
+
+    const digits = BigInt(integer + fraction);
+
+    return finalExponent >= 0
+        ? digits * (10n ** BigInt(finalExponent))
+        : digits / (10n ** BigInt(-finalExponent));
+}
+
+/* =========================================
+   CONFIGURAÇÕES DO JOGO
+========================================= */
+
+// Custo por estrela em cada mundo
+const WORLDS = [
+    80n,
+    300n,
+    2500n,
+    12500n,
+    50000n,
+    200000n,
+    1150000n,
+    5000000n
+];
+
+// Multiplicadores de velocidade
+const SPEEDS = [
+    [1n, 1n],
+    [2n, 1n],
+    [5n, 4n],
+    [5n, 2n]
+];
+
+// Multiplicadores VIP
+// Sem VIP = 100%
+// Com VIP = 75%
+const VIP_MULTIPLIERS = [4n, 3n];
+
+// Tempo base de abertura
+const BASE_MS = 5150n;
+
+// Conversão de horas e dias para milissegundos
+const RUNITS = [
+    3600000n,
+    86400000n
+];
+
+// Considera um ano de 360 dias
+const YEAR_MS = 360n * 86400n * 1000n;
+
+/* =========================================
+   TRADUÇÕES
+========================================= */
+
+const TEXT = {
     pt: {
         subtitle: "Calcule por quanto tempo seu dinheiro será suficiente para roletar.",
-        moneyLabel: "💸 Dinheiro disponível",
-        moneyPlaceholder: "Ex: 100K, 10M, 1B, 1T",
-        starsLabel: "⭐ Estrelas por abertura",
-        speedLabel: "⚡ Velocidade",
-        vipLabel: "👑 Gamepass VIP",
-        worldLabel: "🌎 Mundo / Custo por estrela",
-        resultTitle: "⏳ RESULTADO DO CÁLCULO",
-        spinsLabel: "🎰 Total de aberturas",
-        totalStarsLabel: "🌟 Total de estrelas",
-        costLabel: "💰 Dinheiro utilizado",
-        remainingLabel: "🪙 Dinheiro restante",
-        resetButton: "🔄 Restaurar configurações",
+        tabs: ["⏳ Quanto tempo dura", "🎯 Quanto eu preciso", "📊 Comparar mundos"],
+
+        money: "💸 Dinheiro disponível",
+        stars: "⭐ Estrelas por abertura",
+        speed: "⚡ Velocidade",
+        vip: "👑 Gamepass VIP",
+        world: "🌎 Mundo / Custo por estrela",
+        worldPrefix: "Mundo",
+
+        result: "⏳ RESULTADO DO CÁLCULO",
+        openings: "🎰 Total de aberturas",
+        totalStars: "🌟 Total de estrelas",
+        used: "💰 Dinheiro utilizado",
+        left: "🪙 Dinheiro restante",
+
+        reverseTitle: "🎯 Para jogar esse tempo, você precisa de",
+        time: "Tempo desejado",
+        unit: "Unidade",
+        units: ["Horas", "Dias"],
+        neededMoney: "💸 Dinheiro necessário",
+        neededOpenings: "🎰 Aberturas necessárias",
+
+        compareTitle: "📊 Seu dinheiro em cada mundo",
+        compareHeads: ["Mundo", "Custo/estrela", "Aberturas", "Tempo"],
+
+        reset: "🔄 Restaurar configurações",
+        copy: "📋 Copiar resultado",
+        copied: "✅ Copiado!",
+
         footer: "Gacha Time Calculator • Cálculo automático",
-        normal: "Normal",
-        fast: "Fast Open",
-        bonus: "25%",
-        fastBonus: "Fast Open + 25%",
-        disabled: "Desativado",
-        enabled: "Ativado (25% de desconto)",
-        worlds: [
-            "Mundo 1", "Mundo 2", "Mundo 3",
-            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7",
-            "Mundo 8"
+
+        speeds: [
+            "Normal (1x)",
+            "Fast Open (2x)",
+            "25% (1,25x)",
+            "Fast Open + 25% (2,5x)"
         ],
-        locale: "pt-BR"
+
+        vips: [
+            "Desativado",
+            "Ativado (25% de desconto)"
+        ],
+
+        years: "anos",
+        longMany: "Do Mundo {n} para baixo você roleta por 1 ano ou mais",
+        longOne: "No Mundo {n} você roleta por 1 ano ou mais",
+
+        invalid: "Valor inválido. Use números e sufixos como K, M, B, T, Qa... ou aa, ab...",
+
+        scale: "Escala: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... sem limite.",
+
+        readAs: "Interpretado como",
+        moneyPlaceholder: "Ex.: 100K, 10M, 1B, 1T"
     },
 
     en: {
         subtitle: "Calculate how long your money will last while rolling.",
-        moneyLabel: "💸 Available Money",
-        moneyPlaceholder: "Ex: 100K, 10M, 1B, 1T",
-        starsLabel: "⭐ Stars per Opening",
-        speedLabel: "⚡ Speed",
-        vipLabel: "👑 VIP Gamepass",
-        worldLabel: "🌎 World / Cost per Star",
-        resultTitle: "⏳ CALCULATION RESULTS",
-        spinsLabel: "🎰 Total Openings",
-        totalStarsLabel: "🌟 Total Stars",
-        costLabel: "💰 Money Spent",
-        remainingLabel: "🪙 Remaining Money",
-        resetButton: "🔄 Reset Settings",
+        tabs: ["⏳ How long it lasts", "🎯 How much I need", "📊 Compare worlds"],
+
+        money: "💸 Available money",
+        stars: "⭐ Stars per opening",
+        speed: "⚡ Speed",
+        vip: "👑 VIP Gamepass",
+        world: "🌎 World / Cost per star",
+        worldPrefix: "World",
+
+        result: "⏳ CALCULATION RESULTS",
+        openings: "🎰 Total openings",
+        totalStars: "🌟 Total stars",
+        used: "💰 Money spent",
+        left: "🪙 Remaining money",
+
+        reverseTitle: "🎯 To play for this long, you need",
+        time: "Desired time",
+        unit: "Unit",
+        units: ["Hours", "Days"],
+        neededMoney: "💸 Money needed",
+        neededOpenings: "🎰 Openings needed",
+
+        compareTitle: "📊 Your money in each world",
+        compareHeads: ["World", "Cost/star", "Openings", "Time"],
+
+        reset: "🔄 Reset settings",
+        copy: "📋 Copy result",
+        copied: "✅ Copied!",
+
         footer: "Gacha Time Calculator • Automatic calculation",
-        normal: "Normal",
-        fast: "Fast Open",
-        bonus: "25%",
-        fastBonus: "Fast Open + 25%",
-        disabled: "Disabled",
-        enabled: "Enabled (25% discount)",
-        worlds: [
-            "World 1", "World 2", "World 3",
-            "World 4", "World 5", "World 6", "World 7",
-            "World 8"
+
+        speeds: [
+            "Normal (1x)",
+            "Fast Open (2x)",
+            "25% (1.25x)",
+            "Fast Open + 25% (2.5x)"
         ],
-        locale: "en-US"
+
+        vips: [
+            "Disabled",
+            "Enabled (25% discount)"
+        ],
+
+        years: "years",
+        longMany: "From World {n} and below you can roll for 1 year or more",
+        longOne: "In World {n} you can roll for 1 year or more",
+
+        invalid: "Invalid value. Use numbers and suffixes such as K, M, B, T, Qa... or aa, ab...",
+
+        scale: "Scale: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... no limit.",
+
+        readAs: "Interpreted as",
+        moneyPlaceholder: "e.g. 100K, 10M, 1B, 1T"
     },
 
     es: {
         subtitle: "Calcula cuánto tiempo durará tu dinero al hacer tiradas.",
-        moneyLabel: "💸 Dinero disponible",
-        moneyPlaceholder: "Ej: 100K, 10M, 1B, 1T",
-        starsLabel: "⭐ Estrellas por apertura",
-        speedLabel: "⚡ Velocidad",
-        vipLabel: "👑 Gamepass VIP",
-        worldLabel: "🌎 Mundo / Costo por estrella",
-        resultTitle: "⏳ RESULTADO DEL CÁLCULO",
-        spinsLabel: "🎰 Total de aperturas",
-        totalStarsLabel: "🌟 Total de estrellas",
-        costLabel: "💰 Dinero utilizado",
-        remainingLabel: "🪙 Dinero restante",
-        resetButton: "🔄 Restaurar configuración",
+        tabs: ["⏳ Cuánto dura", "🎯 Cuánto necesito", "📊 Comparar mundos"],
+
+        money: "💸 Dinero disponible",
+        stars: "⭐ Estrellas por apertura",
+        speed: "⚡ Velocidad",
+        vip: "👑 Gamepass VIP",
+        world: "🌎 Mundo / Costo por estrella",
+        worldPrefix: "Mundo",
+
+        result: "⏳ RESULTADO DEL CÁLCULO",
+        openings: "🎰 Total de aperturas",
+        totalStars: "🌟 Total de estrellas",
+        used: "💰 Dinero utilizado",
+        left: "🪙 Dinero restante",
+
+        reverseTitle: "🎯 Para jugar ese tiempo, necesitas",
+        time: "Tiempo deseado",
+        unit: "Unidad",
+        units: ["Horas", "Días"],
+        neededMoney: "💸 Dinero necesario",
+        neededOpenings: "🎰 Aperturas necesarias",
+
+        compareTitle: "📊 Tu dinero en cada mundo",
+        compareHeads: ["Mundo", "Costo/estrella", "Aperturas", "Tiempo"],
+
+        reset: "🔄 Restaurar configuración",
+        copy: "📋 Copiar resultado",
+        copied: "✅ ¡Copiado!",
+
         footer: "Gacha Time Calculator • Cálculo automático",
-        normal: "Normal",
-        fast: "Apertura rápida",
-        bonus: "25%",
-        fastBonus: "Apertura rápida + 25%",
-        disabled: "Desactivado",
-        enabled: "Activado (25% de descuento)",
-        worlds: [
-            "Mundo 1", "Mundo 2", "Mundo 3",
-            "Mundo 4", "Mundo 5", "Mundo 6", "Mundo 7",
-            "Mundo 8"
+
+        speeds: [
+            "Normal (1x)",
+            "Apertura rápida (2x)",
+            "25% (1,25x)",
+            "Apertura rápida + 25% (2,5x)"
         ],
-        locale: "es-ES"
+
+        vips: [
+            "Desactivado",
+            "Activado (25% de descuento)"
+        ],
+
+        years: "años",
+        longMany: "Desde el Mundo {n} hacia abajo puedes girar durante 1 año o más",
+        longOne: "En el Mundo {n} puedes girar durante 1 año o más",
+
+        invalid: "Valor inválido. Usa números y sufijos como K, M, B, T, Qa... o aa, ab...",
+
+        scale: "Escala: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... sin límite.",
+
+        readAs: "Interpretado como",
+        moneyPlaceholder: "Ej.: 100K, 10M, 1B, 1T"
     }
 };
 
-let currentLanguage = localStorage.getItem("gachaLanguage") || "pt";
+/* =========================================
+   ESTADO DA CALCULADORA
+========================================= */
 
-if (!translations[currentLanguage]) {
-    currentLanguage = "pt";
+let currentTab = 1;
+
+const elements = {
+    money,
+    stars,
+    speed,
+    vip,
+    world,
+    reverseTime,
+    reverseUnit
+};
+
+/* =========================================
+   FORMATAÇÃO DE TEMPO
+========================================= */
+
+function pad(value) {
+    const text = value.toString();
+
+    return text.length < 2
+        ? "0" + text
+        : text;
 }
 
-// Formatação de números
-function format(value) {
-    return Math.floor(value).toLocaleString(
-        translations[currentLanguage].locale
+// Converte milissegundos em dias, horas, minutos e segundos
+function formatTime(milliseconds) {
+    const seconds = milliseconds / 1000n;
+
+    const day = 86400n;
+    const year = 360n * day;
+
+    // Resultados acima de um ano
+    if (seconds >= year) {
+        const years = seconds / year;
+        const days = (seconds % year) / day;
+
+        let label = TEXT[LANG].years;
+
+        if (years === 1n && label.endsWith("s")) {
+            label = label.slice(0, -1);
+        }
+
+        return (
+            formatMoney(years) +
+            " " +
+            label +
+            (years < 1000n && days > 0n ? " " + days + "d" : "")
+        );
+    }
+
+    const daysTotal = seconds / day;
+    const remainder = seconds % day;
+
+    const hours = remainder / 3600n;
+    const minutes = (remainder % 3600n) / 60n;
+    const remainingSeconds = remainder % 60n;
+
+    return (
+        (daysTotal > 0n ? daysTotal + "d " + pad(hours) : hours.toString()) +
+        "h " +
+        pad(minutes) +
+        "min " +
+        pad(remainingSeconds) +
+        "s"
     );
 }
 
-// Converte K, M, B e T em valores numéricos
-function parseMoney(value) {
-    const normalized = value.trim().toUpperCase().replace(",", ".");
-    const match = normalized.match(/^(\d+(?:\.\d+)?)\s*([KMBT])?$/);
+/* =========================================
+   VALIDAÇÃO E AVISOS DOS CAMPOS
+========================================= */
 
-    if (!match) return NaN;
+function showHint(input, hintElement, value) {
+    const t = TEXT[LANG];
 
-    const number = Number(match[1]);
-    const suffix = match[2];
+    if (value === null) {
+        input.classList.add("err");
 
-    const multipliers = {
-        K: 1_000,
-        M: 1_000_000,
-        B: 1_000_000_000,
-        T: 1_000_000_000_000
-    };
+        hintElement.className = "hint err";
+        hintElement.textContent = t.invalid;
 
-    return number * (multipliers[suffix] || 1);
-}
+    } else {
+        input.classList.remove("err");
 
-// Converte valores numéricos para K, M, B e T
-function abbreviateMoney(value) {
-    if (!Number.isFinite(value)) return value;
+        hintElement.className = "hint";
 
-    const abs = Math.abs(value);
-
-    if (abs >= 1_000_000_000_000) {
-        return (value / 1_000_000_000_000)
-            .toString()
-            .replace(".", ",") + "T";
-    }
-
-    if (abs >= 1_000_000_000) {
-        return (value / 1_000_000_000)
-            .toString()
-            .replace(".", ",") + "B";
-    }
-
-    if (abs >= 1_000_000) {
-        return (value / 1_000_000)
-            .toString()
-            .replace(".", ",") + "M";
-    }
-
-    if (abs >= 1_000) {
-        return (value / 1_000)
-            .toString()
-            .replace(".", ",") + "K";
-    }
-
-    return value.toString();
-}
-
-// Formata o dinheiro ao sair do campo
-function formatMoneyInput(input) {
-    const value = parseMoney(input.value);
-
-    if (Number.isFinite(value) && value >= 0) {
-        input.value = abbreviateMoney(value);
+        hintElement.textContent =
+            input.value.trim() && value >= 1000n
+                ? t.readAs +
+                  ": " +
+                  formatMoney(value) +
+                  " = " +
+                  (
+                      value.toString().length > 40
+                          ? "10^" + (value.toString().length - 1) +
+                            " (" + value.toString().length + " dígitos)"
+                          : group(value)
+                  )
+                : "";
     }
 }
 
-// Traduz a interface
-function translatePage(language) {
-    const t = translations[language];
+/* =========================================
+   CONSTRUÇÃO DOS SELECTS
+========================================= */
 
-    if (!t) return;
+function buildSelects() {
+    const t = TEXT[LANG];
 
-    currentLanguage = language;
-    localStorage.setItem("gachaLanguage", language);
-
-    document.documentElement.lang = t.locale;
-
-    // Textos da interface
-    document.querySelectorAll("[data-i18n]").forEach(element => {
-        const key = element.dataset.i18n;
-
-        if (t[key]) {
-            element.textContent = t[key];
-        }
-    });
-
-    // Placeholders
-    document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
-        const key = element.dataset.i18nPlaceholder;
-
-        if (t[key]) {
-            element.placeholder = t[key];
-        }
-    });
+    const speedValue = speed.value || "0";
+    const vipValue = vip.value || "0";
+    const worldValue = world.value || "0";
 
     // Velocidades
-    speed.options[0].textContent = `${t.normal} (1x)`;
-    speed.options[1].textContent = `${t.fast} (2x)`;
-    speed.options[2].textContent = `${t.bonus} (1.25x)`;
-    speed.options[3].textContent = `${t.fastBonus} (2.5x)`;
+    speed.innerHTML = t.speeds
+        .map((label, index) => {
+            return `<option value="${index}">${label}</option>`;
+        })
+        .join("");
 
     // VIP
-    vip.options[0].textContent = t.disabled;
-    vip.options[1].textContent = t.enabled;
+    vip.innerHTML = t.vips
+        .map((label, index) => {
+            return `<option value="${index}">${label}</option>`;
+        })
+        .join("");
 
     // Mundos
-    const prices = [
-        "80",
-        "300",
-        "2.5K",
-        "12.5K",
-        "50K",
-        "200K",
-        "1.15M",
-        "5M"
-    ];
+    world.innerHTML = WORLDS
+        .map((cost, index) => {
+            return (
+                `<option value="${index}">` +
+                `${t.worldPrefix} ${index + 1} — ${formatMoney(cost)}` +
+                `</option>`
+            );
+        })
+        .join("");
 
-    Array.from(world.options).forEach((option, index) => {
-        option.textContent = `${t.worlds[index]} — ${prices[index]}`;
-    });
+    // Mantém os valores selecionados
+    speed.value = speedValue;
+    vip.value = vipValue;
+    world.value = worldValue;
+}
+
+/* =========================================
+   SISTEMA DE IDIOMAS
+========================================= */
+
+function translate() {
+    const t = TEXT[LANG];
+
+    SEP = LANG === "en" ? "." : ",";
+
+    document.documentElement.lang =
+        LANG === "pt" ? "pt-BR" : LANG;
 
     // Botões de idioma
     document.querySelectorAll(".language-btn").forEach(button => {
-        button.classList.toggle(
-            "active",
-            button.dataset.lang === language
+        const active = button.dataset.lang === LANG;
+
+        button.classList.toggle("active", active);
+
+        button.setAttribute(
+            "aria-pressed",
+            active ? "true" : "false"
         );
     });
 
+    // Textos principais
+    $("subtitle").textContent = t.subtitle;
+
+    $("moneyLabel").textContent = t.money;
+    $("starsLabel").textContent = t.stars;
+    $("speedLabel").textContent = t.speed;
+    $("vipLabel").textContent = t.vip;
+    $("worldLabel").textContent = t.world;
+
+    // Resultado principal
+    $("resultTitle").textContent = t.result;
+
+    $("openLabel").textContent = t.openings;
+    $("totalStarsLabel").textContent = t.totalStars;
+    $("usedLabel").textContent = t.used;
+    $("leftLabel").textContent = t.left;
+
+    // Quanto eu preciso
+    $("reverseResultTitle").textContent = t.reverseTitle;
+    $("reverseTimeLabel").textContent = t.time;
+    $("reverseUnitLabel").textContent = t.unit;
+
+    $("requiredMoneyLabel").textContent = t.neededMoney;
+    $("requiredOpeningsLabel").textContent = t.neededOpenings;
+
+    // Comparar mundos
+    $("compareTitle").textContent = t.compareTitle;
+
+    $("compareWorldHead").textContent = t.compareHeads[0];
+    $("compareCostHead").textContent = t.compareHeads[1];
+    $("compareOpenHead").textContent = t.compareHeads[2];
+    $("compareTimeHead").textContent = t.compareHeads[3];
+
+    // Botões e rodapé
+    resetButton.textContent = t.reset;
+    copyButton.textContent = t.copy;
+    $("footer").textContent = t.footer;
+
+    // Placeholder
+    money.placeholder = t.moneyPlaceholder;
+
+    // Unidade de tempo
+    reverseUnit.innerHTML = t.units
+        .map((label, index) => {
+            return `<option value="${index}">${label}</option>`;
+        })
+        .join("");
+
+    buildSelects();
+    updateTabs();
     calculate();
 }
 
-// Cálculo principal
-function calculate() {
-    const availableMoney = parseMoney(money.value);
-    const starsPerOpening = Number(stars.value);
-    const speedMultiplier = Number(speed.value);
-    const vipActive = Number(vip.value);
-    const costPerStar = Number(world.value);
+/* =========================================
+   NAVEGAÇÃO ENTRE ABAS
+========================================= */
 
-    const elements = [
-        "time",
-        "spins",
-        "totalStars",
-        "spinCost",
-        "remaining"
-    ];
+function updateTabs() {
+    const t = TEXT[LANG];
+
+    [1, 2, 3].forEach(number => {
+        const tab = $("tab" + number);
+
+        tab.textContent = t.tabs[number - 1];
+
+        tab.setAttribute(
+            "aria-selected",
+            currentTab === number ? "true" : "false"
+        );
+    });
+
+    // Campos
+    $("moneyField").hidden = currentTab === 2;
+    $("reverseInputs").hidden = currentTab !== 2;
+
+    // Resultados
+    $("timeResult").hidden = currentTab !== 1;
+    $("reverseResult").hidden = currentTab !== 2;
+    $("compareResult").hidden = currentTab !== 3;
+
+    // Mundo não é necessário na comparação
+    $("worldField").hidden = currentTab === 3;
+}
+
+function setTab(number) {
+    currentTab = number;
+
+    updateTabs();
+    calculate();
+}
+
+/* =========================================
+   CÁLCULO PRINCIPAL
+   QUANTO TEMPO DURA
+========================================= */
+
+function calculate() {
+    const t = TEXT[LANG];
+
+    const availableMoney = parseAmount(money.value);
+    const starsPerOpening = parseAmount(stars.value);
+
+    const speedIndex = Number(speed.value);
+    const vipIndex = Number(vip.value);
+    const worldIndex = Number(world.value);
+
+    const costPerStar = WORLDS[worldIndex];
+
+    // Avisos dos campos
+    showHint(money, $("moneyHint"), availableMoney);
+    showHint(stars, $("starsHint"), starsPerOpening);
 
     // Validação
-    if (
-        money.value.trim() === "" ||
-        stars.value.trim() === "" ||
-        !Number.isFinite(availableMoney) ||
-        !Number.isFinite(starsPerOpening) ||
-        !Number.isInteger(starsPerOpening) ||
-        !Number.isFinite(speedMultiplier) ||
-        !Number.isFinite(vipActive) ||
-        !Number.isFinite(costPerStar) ||
-        availableMoney < 0 ||
-        starsPerOpening <= 0 ||
-        speedMultiplier <= 0 ||
-        (vipActive !== 0 && vipActive !== 1) ||
-        costPerStar <= 0
-    ) {
-        elements.forEach(id => {
-            document.getElementById(id).textContent = "--";
+    const valid =
+        availableMoney !== null &&
+        starsPerOpening !== null &&
+        starsPerOpening > 0n &&
+        Number.isInteger(Number(stars.value)) &&
+        costPerStar !== undefined &&
+        SPEEDS[speedIndex] &&
+        VIP_MULTIPLIERS[vipIndex];
+
+    if (!valid) {
+        [
+            "time",
+            "openings",
+            "totalStars",
+            "used",
+            "left",
+            "requiredMoney",
+            "requiredOpenings"
+        ].forEach(id => {
+            $(id).textContent = "--";
         });
+
+        $("compareBody").innerHTML =
+            `<tr><td colspan="4">${t.invalid}</td></tr>`;
 
         return;
     }
 
-    // Tempo de cada abertura
-    const baseOpeningTime = 5.15;
-    const effectiveOpeningTime = baseOpeningTime / speedMultiplier;
+    // Velocidade selecionada
+    const speedMultiplier = SPEEDS[speedIndex];
 
-    // Desconto VIP de 25%
-    const discountMultiplier = vipActive === 1 ? 0.75 : 1;
-    const discountedCostPerStar = costPerStar * discountMultiplier;
+    // Desconto VIP
+    const vipMultiplier = VIP_MULTIPLIERS[vipIndex];
 
-    // Custo de cada abertura
-    const costPerOpening = starsPerOpening * discountedCostPerStar;
+    // Custo da abertura multiplicado por quatro
+    const costPerOpeningTimesFour =
+        starsPerOpening * costPerStar * vipMultiplier;
 
     // Quantidade de aberturas possíveis
-    const totalOpenings = Math.floor(
-        availableMoney / costPerOpening
-    );
-
-    // Tempo total que o dinheiro permite roletar
-    const totalTime = totalOpenings * effectiveOpeningTime;
-
-    // Conversão do tempo
-    const displayHours = Math.floor(totalTime / 3600);
-    const displayMinutes = Math.floor((totalTime % 3600) / 60);
-    const displaySeconds = Math.floor(totalTime % 60);
-
-    // Total de estrelas
-    const totalStars = totalOpenings * starsPerOpening;
+    const totalOpenings =
+        (availableMoney * 4n) / costPerOpeningTimesFour;
 
     // Dinheiro utilizado
-    const totalCost = totalOpenings * costPerOpening;
+    const totalCost =
+        totalOpenings * costPerOpeningTimesFour / 4n;
 
     // Dinheiro restante
-    const remainingMoney = availableMoney - totalCost;
+    const remainingMoney =
+        availableMoney - totalCost;
 
-    // Resultado principal
-    document.getElementById("time").textContent =
-        `${format(displayHours)}h ${String(displayMinutes).padStart(2, "0")}min ${String(displaySeconds).padStart(2, "0")}s`;
+    // Tempo total
+    const totalMilliseconds =
+        totalOpenings *
+        BASE_MS *
+        speedMultiplier[1] /
+        speedMultiplier[0];
 
-    // Estatísticas
-    document.getElementById("spins").textContent =
-        format(totalOpenings);
+    // Exibição dos resultados
+    $("time").textContent = formatTime(totalMilliseconds);
 
-    document.getElementById("totalStars").textContent =
-        format(totalStars);
+    $("openings").textContent =
+        formatMoney(totalOpenings);
 
-    document.getElementById("spinCost").textContent =
-        format(totalCost);
+    $("totalStars").textContent =
+        formatMoney(totalOpenings * starsPerOpening);
 
-    document.getElementById("remaining").textContent =
-        format(remainingMoney);
+    $("used").textContent =
+        formatMoney(totalCost);
+
+    $("left").textContent =
+        formatMoney(remainingMoney);
+
+    // Executa os cálculos adicionais
+    calculateRequiredMoney(
+        costPerOpeningTimesFour,
+        speedMultiplier
+    );
+
+    compareWorlds(
+        availableMoney,
+        starsPerOpening,
+        speedMultiplier,
+        vipMultiplier,
+        worldIndex
+    );
 }
 
-// Eventos dos botões de idioma
+/* =========================================
+   QUANTO EU PRECISO
+   TEMPO DESEJADO -> DINHEIRO NECESSÁRIO
+========================================= */
+
+function calculateRequiredMoney(costPerOpeningTimesFour, speedMultiplier) {
+    const desiredTime = parseAmount(reverseTime.value);
+
+    showHint(
+        reverseTime,
+        $("reverseTimeHint"),
+        desiredTime
+    );
+
+    if (
+        desiredTime === null ||
+        !Number.isInteger(Number(reverseUnit.value)) ||
+        !RUNITS[Number(reverseUnit.value)]
+    ) {
+        $("requiredMoney").textContent = "--";
+        $("requiredOpenings").textContent = "--";
+
+        return;
+    }
+
+    // Converte horas ou dias para milissegundos
+    const desiredMilliseconds =
+        desiredTime * RUNITS[Number(reverseUnit.value)];
+
+    // Calcula as aberturas necessárias, arredondando para cima
+    const denominator =
+        BASE_MS * speedMultiplier[1];
+
+    const requiredOpenings =
+        (
+            desiredMilliseconds * speedMultiplier[0] +
+            denominator - 1n
+        ) / denominator;
+
+    // Dinheiro necessário, arredondado para cima
+    const requiredMoney =
+        (
+            requiredOpenings * costPerOpeningTimesFour + 3n
+        ) / 4n;
+
+    $("requiredMoney").textContent =
+        formatMoney(requiredMoney);
+
+    $("requiredOpenings").textContent =
+        formatMoney(requiredOpenings);
+}
+
+/* =========================================
+   COMPARAR MUNDOS
+========================================= */
+
+function compareWorlds(
+    availableMoney,
+    starsPerOpening,
+    speedMultiplier,
+    vipMultiplier,
+    selectedWorld
+) {
+    const t = TEXT[LANG];
+
+    let rows = "";
+    const longWorlds = [];
+
+    WORLDS.forEach((worldCost, index) => {
+        // Custo de abertura no mundo atual
+        const unitCost =
+            starsPerOpening * worldCost * vipMultiplier;
+
+        // Aberturas possíveis
+        const worldOpenings =
+            (availableMoney * 4n) / unitCost;
+
+        // Tempo disponível
+        const worldMilliseconds =
+            worldOpenings *
+            BASE_MS *
+            speedMultiplier[1] /
+            speedMultiplier[0];
+
+        // Mundos com duração de um ano ou mais
+        if (worldMilliseconds >= YEAR_MS) {
+            longWorlds.push(index + 1);
+            return;
+        }
+
+        // Linha da tabela
+        rows += `
+            <tr${selectedWorld === index ? ' class="selected"' : ""}>
+                <td>${t.worldPrefix} ${index + 1}</td>
+                <td>${formatMoney(worldCost)}</td>
+                <td>${formatMoney(worldOpenings)}</td>
+                <td>${formatTime(worldMilliseconds)}</td>
+            </tr>
+        `;
+    });
+
+    // Aviso de mundos com duração muito longa
+    if (longWorlds.length) {
+        const lastWorld = longWorlds[longWorlds.length - 1];
+
+        const message = (
+            longWorlds.length > 1
+                ? t.longMany
+                : t.longOne
+        ).replace("{n}", String(lastWorld));
+
+        rows =
+            `<tr class="long">
+                <td colspan="4">⏳ ${message}</td>
+            </tr>` + rows;
+    }
+
+    $("compareBody").innerHTML =
+        rows || '<tr><td colspan="4">—</td></tr>';
+}
+
+/* =========================================
+   COPIAR RESULTADOS
+========================================= */
+
+function selectedText(select) {
+    return select.options[select.selectedIndex].textContent;
+}
+
+function buildCopyText() {
+    const lines = [
+        "🎰 Gacha Calculator",
+        "⭐ " + stars.value +
+        " • ⚡ " + selectedText(speed) +
+        " • 👑 " + selectedText(vip),
+        ""
+    ];
+
+    // Aba: Quanto tempo dura
+    if (currentTab === 1) {
+        lines.push(
+            $("resultTitle").textContent +
+            ": " +
+            $("time").textContent
+        );
+
+        lines.push(
+            $("openLabel").textContent +
+            ": " +
+            $("openings").textContent
+        );
+
+        lines.push(
+            $("totalStarsLabel").textContent +
+            ": " +
+            $("totalStars").textContent
+        );
+
+        lines.push(
+            $("usedLabel").textContent +
+            ": " +
+            $("used").textContent
+        );
+
+        lines.push(
+            $("leftLabel").textContent +
+            ": " +
+            $("left").textContent
+        );
+
+    // Aba: Quanto eu preciso
+    } else if (currentTab === 2) {
+        lines.push(
+            $("reverseResultTitle").textContent
+        );
+
+        lines.push(
+            $("requiredMoneyLabel").textContent +
+            ": " +
+            $("requiredMoney").textContent
+        );
+
+        lines.push(
+            $("requiredOpeningsLabel").textContent +
+            ": " +
+            $("requiredOpenings").textContent
+        );
+
+    // Aba: Comparar mundos
+    } else {
+        Array.prototype.forEach.call(
+            $("compareBody").rows,
+            row => {
+                lines.push(
+                    Array.prototype.map.call(
+                        row.cells,
+                        cell => cell.textContent
+                    ).join(" | ")
+                );
+            }
+        );
+    }
+
+    return lines.join("\n");
+}
+
+// Copia o texto para a área de transferência
+function copyText(text, done) {
+    function fallback() {
+        const area = document.createElement("textarea");
+
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+
+        document.body.appendChild(area);
+
+        area.select();
+
+        try {
+            document.execCommand("copy");
+        } catch (error) {}
+
+        document.body.removeChild(area);
+
+        done();
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+        fallback();
+    }
+}
+
+function copyResults() {
+    copyText(buildCopyText(), () => {
+        copyButton.textContent = TEXT[LANG].copied;
+
+        window.setTimeout(() => {
+            copyButton.textContent = TEXT[LANG].copy;
+        }, 1400);
+    });
+}
+
+/* =========================================
+   TEMA CLARO E ESCURO
+========================================= */
+
+// Identifica o tema atual
+function effectiveTheme() {
+    return (
+        document.documentElement.getAttribute("data-theme") ||
+        "dark"
+    );
+}
+
+// Atualiza o ícone do botão
+function updateThemeIcon() {
+    const dark = effectiveTheme() === "dark";
+
+    themeButton.textContent = dark ? "☀️" : "🌙";
+
+    themeButton.title = dark
+        ? (
+            LANG === "en"
+                ? "Switch to light theme"
+                : LANG === "es"
+                    ? "Cambiar al tema claro"
+                    : "Mudar para tema claro"
+        )
+        : (
+            LANG === "en"
+                ? "Switch to dark theme"
+                : LANG === "es"
+                    ? "Cambiar al tema oscuro"
+                    : "Mudar para tema escuro"
+        );
+}
+
+// Aplica e salva o tema
+function applyTheme(theme) {
+    document.documentElement.setAttribute(
+        "data-theme",
+        theme
+    );
+
+    try {
+        localStorage.setItem("gacha-theme", theme);
+    } catch (error) {}
+
+    updateThemeIcon();
+}
+
+// Alterna entre claro e escuro
+function toggleTheme() {
+    const newTheme =
+        effectiveTheme() === "dark"
+            ? "light"
+            : "dark";
+
+    applyTheme(newTheme);
+}
+
+/* =========================================
+   RESTAURAR CONFIGURAÇÕES
+========================================= */
+
+function resetCalculator() {
+    money.value = "0";
+    stars.value = "1";
+
+    speed.value = "0";
+    vip.value = "0";
+    world.value = "0";
+
+    reverseTime.value = "10";
+    reverseUnit.value = "0";
+
+    calculate();
+}
+
+/* =========================================
+   EVENTOS E INICIALIZAÇÃO
+========================================= */
+
+// Navegação entre abas
+$("tab1").addEventListener("click", () => setTab(1));
+$("tab2").addEventListener("click", () => setTab(2));
+$("tab3").addEventListener("click", () => setTab(3));
+
+// Troca de idioma
 document.querySelectorAll(".language-btn").forEach(button => {
     button.addEventListener("click", () => {
-        translatePage(button.dataset.lang);
+        LANG = button.dataset.lang;
+
+        try {
+            localStorage.setItem("gachaLanguage", LANG);
+        } catch (error) {}
+
+        translate();
     });
 });
 
-// Formatação automática do dinheiro
-money.addEventListener("blur", () => {
-    formatMoneyInput(money);
-    calculate();
-});
-
 // Atualização automática dos cálculos
-[money, stars, speed, vip, world].forEach(input => {
+Object.values(elements).forEach(input => {
     input.addEventListener("input", calculate);
     input.addEventListener("change", calculate);
 });
 
-// Restaurar configurações padrão
-function resetCalculator() {
-    money.value = "0";
-    stars.value = "1";
-    speed.value = "1";
-    vip.value = "0";
-    world.value = "80";
-
-    calculate();
-}
-
+// Restaurar configurações
 resetButton.addEventListener("click", resetCalculator);
 
-// Inicialização
-translatePage(currentLanguage);
+// Copiar resultados
+copyButton.addEventListener("click", copyResults);
+
+// Alternar tema
+themeButton.addEventListener("click", toggleTheme);
+
+/* =========================================
+   CARREGAR PREFERÊNCIAS SALVAS
+========================================= */
+
+try {
+    const savedLanguage = localStorage.getItem("gachaLanguage");
+    const savedTheme = localStorage.getItem("gacha-theme");
+
+    if (savedLanguage && TEXT[savedLanguage]) {
+        LANG = savedLanguage;
+    }
+
+    if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute(
+            "data-theme",
+            savedTheme
+        );
+    }
+} catch (error) {}
+
+/* =========================================
+   INICIALIZAÇÃO DO SITE
+========================================= */
+
+translate();
+updateThemeIcon();
