@@ -1,125 +1,112 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101116">
     <title>Gacha Calculator</title>
-
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎰</text></svg>">
-
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
 </head>
 <body>
-
-    <div class="container">
-        <div class="header">
+<main class="container">
+    <header class="header">
+        <div class="heading">
             <h1>🎰 Gacha Calculator</h1>
+            <p class="subtitle" id="subtitle"></p>
+        </div>
+        <div class="toolbar">
+            <div class="language-switch" role="group" aria-label="Language">
+                <button type="button" class="language-btn active" data-lang="pt" aria-pressed="true">🇧🇷 PT</button>
+                <button type="button" class="language-btn" data-lang="en" aria-pressed="false">🇺🇸 EN</button>
+                <button type="button" class="language-btn" data-lang="es" aria-pressed="false">🇪🇸 ES</button>
+            </div>
+            <button type="button" class="theme-button" id="themeButton" aria-label="Alterar tema" title="Alterar tema">☀️</button>
+        </div>
+    </header>
 
-            <div class="language-switch">
-                <button type="button" class="language-btn active" data-lang="pt">🇧🇷 PT</button>
-                <button type="button" class="language-btn" data-lang="en">🇺🇸 EN</button>
-                <button type="button" class="language-btn" data-lang="es">🇪🇸 ES</button>
+    <nav class="tabs" role="tablist" aria-label="Calculadora">
+        <button type="button" role="tab" id="tab1" aria-selected="true"></button>
+        <button type="button" role="tab" id="tab2" aria-selected="false"></button>
+        <button type="button" role="tab" id="tab3" aria-selected="false"></button>
+    </nav>
+
+    <section class="card" id="mainInputs">
+        <div id="moneyField" class="field">
+            <label for="money" id="moneyLabel"></label>
+            <input id="money" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="0">
+            <div class="hint" id="moneyHint"></div>
+        </div>
+
+        <div id="reverseInputs" class="row" hidden>
+            <div class="field">
+                <label for="reverseTime" id="reverseTimeLabel"></label>
+                <input id="reverseTime" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="10">
+                <div class="hint" id="reverseTimeHint"></div>
+            </div>
+            <div class="field">
+                <label for="reverseUnit" id="reverseUnitLabel"></label>
+                <select id="reverseUnit"></select>
             </div>
         </div>
 
-        <p class="subtitle" data-i18n="subtitle">
-            Calcule por quanto tempo seu dinheiro será suficiente para roletar.
-        </p>
-
         <div class="field">
-            <label for="money" data-i18n="moneyLabel">💸 Dinheiro disponível</label>
-            <input
-                type="text"
-                id="money"
-                value="0"
-                placeholder="Ex: 100K, 10M, 1B, 1T"
-                data-i18n-placeholder="moneyPlaceholder"
-            >
+            <label for="stars" id="starsLabel"></label>
+            <input id="stars" type="number" min="1" step="1" value="1">
+            <div class="hint" id="starsHint"></div>
         </div>
 
-        <div class="field stars-field">
-            <label for="stars" data-i18n="starsLabel">⭐ Estrelas por abertura</label>
-            <input
-                type="number"
-                id="stars"
-                class="stars-input"
-                value="1"
-                min="1"
-                step="1"
-            >
-        </div>
-
-        <div class="field">
-            <label for="speed" data-i18n="speedLabel">⚡ Velocidade</label>
-            <select id="speed">
-                <option value="1" selected>Normal (1x)</option>
-                <option value="2">Fast Open (2x)</option>
-                <option value="1.25">25% (1,25x)</option>
-                <option value="2.5">Fast Open + 25% (2,5x)</option>
-            </select>
-        </div>
-
-        <div class="field">
-            <label for="vip" data-i18n="vipLabel">👑 Gamepass VIP</label>
-            <select id="vip">
-                <option value="0" selected>Desativado</option>
-                <option value="1">Ativado (25% de desconto)</option>
-            </select>
-        </div>
-
-        <div class="field">
-            <label for="world" data-i18n="worldLabel">🌎 Mundo / Custo por estrela</label>
-            <select id="world">
-                <option value="80">Mundo 1 — 80</option>
-                <option value="300">Mundo 2 — 300</option>
-                <option value="2500">Mundo 3 — 2,5K</option>
-                <option value="12500">Mundo 4 — 12,5K</option>
-                <option value="50000">Mundo 5 — 50K</option>
-                <option value="200000">Mundo 6 — 200K</option>
-                <option value="1150000">Mundo 7 — 1,15M</option>
-                <option value="5000000">Mundo 8 — 5M</option>
-            </select>
-        </div>
-
-        <div class="results">
-            <p class="result-title" data-i18n="resultTitle">
-                ⏳ RESULTADO DO CÁLCULO
-            </p>
-
-            <div class="time" id="time">0h 00min 00s</div>
-
-            <div class="stats">
-                <div class="stat">
-                    <span data-i18n="spinsLabel">🎰 Total de aberturas</span>
-                    <strong id="spins">0</strong>
-                </div>
-
-                <div class="stat">
-                    <span data-i18n="totalStarsLabel">🌟 Total de estrelas</span>
-                    <strong id="totalStars">0</strong>
-                </div>
-
-                <div class="stat">
-                    <span data-i18n="costLabel">💰 Dinheiro utilizado</span>
-                    <strong id="spinCost">0</strong>
-                </div>
-
-                <div class="stat">
-                    <span data-i18n="remainingLabel">🪙 Dinheiro restante</span>
-                    <strong id="remaining">0</strong>
-                </div>
+        <div class="row">
+            <div class="field">
+                <label for="speed" id="speedLabel"></label>
+                <select id="speed"></select>
+            </div>
+            <div class="field">
+                <label for="vip" id="vipLabel"></label>
+                <select id="vip"></select>
             </div>
         </div>
 
-        <button id="resetButton" data-i18n="resetButton">
-            🔄 Restaurar configurações
-        </button>
+        <div class="field" id="worldField">
+            <label for="world" id="worldLabel"></label>
+            <select id="world"></select>
+        </div>
+    </section>
 
-        <p class="footer" data-i18n="footer">
-            Gacha Time Calculator • Cálculo automático
-        </p>
-    </div>
+    <section class="result" id="timeResult" aria-live="polite">
+        <h2 id="resultTitle"></h2>
+        <div class="time" id="time">0h 00min 00s</div>
+        <div class="stats">
+            <div class="stat"><span id="openLabel"></span><strong id="openings">0</strong></div>
+            <div class="stat"><span id="totalStarsLabel"></span><strong id="totalStars">0</strong></div>
+            <div class="stat"><span id="usedLabel"></span><strong id="used">0</strong></div>
+            <div class="stat money"><span id="leftLabel"></span><strong id="left">0</strong></div>
+        </div>
+        <div class="ladder" id="ladder"></div>
+    </section>
 
+    <section class="result" id="reverseResult" hidden aria-live="polite">
+        <h2 id="reverseResultTitle"></h2>
+        <div class="stats reverse-stats">
+            <div class="stat money"><span id="requiredMoneyLabel"></span><strong id="requiredMoney">0</strong></div>
+            <div class="stat"><span id="requiredOpeningsLabel"></span><strong id="requiredOpenings">0</strong></div>
+        </div>
+    </section>
+
+    <section class="result" id="compareResult" hidden>
+        <h2 id="compareTitle"></h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th id="compareWorldHead"></th><th id="compareCostHead"></th><th id="compareOpenHead"></th><th id="compareTimeHead"></th></tr></thead>
+                <tbody id="compareBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <button type="button" class="copy-button" id="copyButton"></button>
+    <button type="button" class="reset-button" id="resetButton"></button>
+    <footer id="footer"></footer>
+</main>
 </body>
 </html>
