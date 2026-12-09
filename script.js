@@ -10,6 +10,7 @@ const stars = $("stars");
 const speed = $("speed");
 const vip = $("vip");
 const world = $("world");
+const autoSell = $("autoSell");
 
 const reverseTime = $("reverseTime");
 const reverseUnit = $("reverseUnit");
@@ -29,9 +30,9 @@ const NAMED = [
     "QaDc", "QiDc", "SxDc", "SpDc", "OcDc", "NoDc", "Vg"
 ];
 
-const reserved = {};
+const reserved = Object.create(null);
 const names = NAMED.slice();
-const byName = {};
+const byName = Object.create(null);
 
 let genLen = 2;
 let genK = 0;
@@ -46,6 +47,53 @@ NAMED.forEach((name, index) => {
         byName[name.toLowerCase()] = index;
     }
 });
+
+/* =========================================
+   APELIDOS DE ABREVIAÇÃO (SÓ PARA DIGITAR)
+   bi, bil, bilhão, tr, tri, trilhão, mil...
+   O resultado continua saindo como K, M, B, T...
+========================================= */
+
+const ALIASES = Object.create(null);
+
+function addAlias(alias, tier) {
+    // O primeiro que chegar fica com o apelido
+    if (alias in ALIASES) return;
+
+    // As abreviações oficiais (K, M, B, T...) nunca são trocadas
+    if (byName[alias] !== undefined && byName[alias] !== tier) return;
+
+    ALIASES[alias] = tier;
+
+    // Impede que o gerador (aa, ab...) crie um nome igual
+    reserved[alias] = true;
+}
+
+// Cada palavra vira todos os começos possíveis dela
+function addAliases(tier, words, minLength, extras) {
+    words.forEach(word => {
+        for (let i = minLength; i <= word.length; i++) {
+            addAlias(word.slice(0, i), tier);
+        }
+    });
+
+    (extras || []).forEach(alias => addAlias(alias, tier));
+}
+
+addAliases(1, ["mil"], 3, ["k"]);
+addAliases(1, ["thousand", "thousands"], 2);
+
+addAliases(2, ["milhao", "milhoes", "million", "millions", "millon", "millones"], 4, ["m", "mi", "mio"]);
+addAliases(3, ["bilhao", "bilhoes", "billion", "billions"], 1, ["bn", "bln"]);
+addAliases(4, ["trilhao", "trilhoes", "trillion", "trillions"], 1, ["tn"]);
+
+addAliases(5, ["quadrilhao", "quadrilhoes", "quadrillion", "quatrilhao", "quatrilhoes"], 3);
+addAliases(6, ["quintilhao", "quintilhoes", "quintillion"], 3);
+addAliases(7, ["sextilhao", "sextilhoes", "sextillion"], 3);
+addAliases(8, ["septilhao", "septilhoes", "septillion"], 3);
+addAliases(9, ["octilhao", "octilhoes", "octillion"], 3);
+addAliases(10, ["nonilhao", "nonilhoes", "nonillion"], 3);
+addAliases(11, ["decilhao", "decilhoes", "decillion"], 3);
 
 function genName(length, k) {
     let result = "";
@@ -133,7 +181,12 @@ function group(value) {
 
 // Converte valores como K, M, B, T, Qa e Qi
 function parseAmount(input) {
-    const text = String(input).replace(/\s+/g, "");
+    // Remove espaços e acentos (bilhão -> bilhao) e o ponto final (bil.)
+    const text = String(input)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "")
+        .replace(/([a-z])\.$/i, "$1");
 
     if (!text) return 0n;
 
@@ -164,7 +217,9 @@ function parseAmount(input) {
     if (match[3]) {
         const suffix = match[3].toLowerCase();
 
-        let tier = byName[suffix];
+        let tier = ALIASES[suffix];
+
+        if (tier === undefined) tier = byName[suffix];
 
         while (tier === undefined && names.length < MAX_TIER) {
             extendNames();
@@ -205,6 +260,71 @@ const WORLDS = [
     5000000n
 ];
 
+// Auto Sell: dinheiro devolvido por estrela aberta em cada mundo
+// Personagens comuns
+const AUTO_SELL_COMMON = [
+    22n,
+    64n,
+    560n,
+    2848n,
+    11620n,
+    47396n,
+    277906n,
+    1232162n
+];
+
+// Personagens raros
+const AUTO_SELL_RARE = [
+    39n,
+    126n,
+    1050n,
+    5250n,
+    21000n,
+    84000n,
+    484000n,
+    2100000n
+];
+
+// Personagens épicos
+const AUTO_SELL_EPIC = [
+    59n,
+    185n,
+    1498n,
+    7322n,
+    28666n,
+    112207n,
+    631380n,
+    2686390n
+];
+
+// Personagens lendários
+const AUTO_SELL_LEGENDARY = [
+    90n,
+    274n,
+    2246n,
+    11052n,
+    43492n,
+    171186n,
+    968556n,
+    4143656n
+];
+
+// Tipos de personagem do Auto Sell (na ordem em que aparecem na aba)
+const RARITIES = [
+    { key: "common", sell: AUTO_SELL_COMMON, kind: "kindCommon", one: "kindCommonOne" },
+    { key: "rare", sell: AUTO_SELL_RARE, kind: "kindRare", one: "kindRareOne" },
+    { key: "epic", sell: AUTO_SELL_EPIC, kind: "kindEpic", one: "kindEpicOne" },
+    { key: "legendary", sell: AUTO_SELL_LEGENDARY, kind: "kindLegendary", one: "kindLegendaryOne" }
+];
+
+// O que está ligado na aba Auto Sell e a % de cada tipo
+const autoSellState = {
+    common: { on: false, rate: "0" },
+    rare: { on: false, rate: "0" },
+    epic: { on: false, rate: "0" },
+    legendary: { on: false, rate: "0" }
+};
+
 // Multiplicadores de velocidade
 const SPEEDS = [
     [1n, 1n],
@@ -237,7 +357,7 @@ const YEAR_MS = 360n * 86400n * 1000n;
 const TEXT = {
     pt: {
         subtitle: "Calcule por quanto tempo seu dinheiro será suficiente para roletar.",
-        tabs: ["⏳ Quanto tempo dura", "🎯 Quanto eu preciso", "📊 Comparar mundos"],
+        tabs: ["⏳ Quanto tempo dura", "🎯 Quanto eu preciso", "📊 Comparar mundos", "♻️ Auto Sell"],
 
         money: "💸 Dinheiro disponível",
         stars: "⭐ Estrelas por abertura",
@@ -284,17 +404,45 @@ const TEXT = {
         longMany: "Do Mundo {n} para baixo você roleta por 1 ano ou mais",
         longOne: "No Mundo {n} você roleta por 1 ano ou mais",
 
-        invalid: "Valor inválido. Use números e sufixos como K, M, B, T, Qa... ou aa, ab...",
+        invalid: "Valor inválido. Use números e sufixos como K, M, B/bi, T/tri, Qa... ou aa, ab...",
 
         scale: "Escala: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... sem limite.",
 
+        autoSell: "♻️ Com Auto Sell, a calculadora conta a venda automática dos personagens {plural} de todos os mundos: cada personagem {singular} vendido devolve dinheiro, e a porcentagem de {plural} ajusta quantos dos personagens abertos realmente são vendidos. É apenas uma estimativa, o resultado real pode variar. \"Dinheiro utilizado\" é o gasto líquido (já descontando o que voltou).",
+        autoSellOff: "♻️ Sem Auto Sell: nenhum dinheiro volta das vendas, o cálculo usa só o custo cheio de cada abertura.",
+        compareNoSell: "♻️ Esta comparação não conta o Auto Sell.",
+        autoSellShort: "♻️ Com Auto Sell ({kind}) — estimativa",
+        autoSellShortOff: "♻️ Sem Auto Sell",
+        autoSellLabel: "♻️ Auto Sell",
+        autoSellOptions: ["Com Auto Sell (estimativa)", "Sem Auto Sell"],
+        invalidRateSum: "A soma das porcentagens não pode passar de 100%.",
+        infoButton: "ℹ️ Como funciona o Auto Sell?",
+        autoSellSelectHint: "Escolha os tipos e as % na aba Auto Sell.",
+        autoSellSelectHintBad: "Confira as % na aba Auto Sell.",
+        autoSellPanelTitle: "Auto-Sell",
+        autoSellPanelHint: "Digite a % de cada tipo entre os personagens abertos (a soma não pode passar de 100%). Só vale com “Com Auto Sell” nas outras abas.",
+        autoSellNone: "Nenhum tipo está ligado no Auto Sell, então nada é devolvido. Ligue os tipos na aba Auto Sell.",
+        autoSellInfinite: "Com essas %, o Auto Sell devolve pelo menos o que a abertura custa neste mundo, então o dinheiro nunca acaba (∞). Confira as %.",
+        rarityNames: ["Comum", "Raro", "Épico", "Lendário"],
+        kindEpic: "épicos",
+        kindEpicOne: "épico",
+        kindLegendary: "lendários",
+        kindLegendaryOne: "lendário",
+        kindCommon: "comuns",
+        kindRare: "raros",
+        kindCommonOne: "comum",
+        kindRareOne: "raro",
+        kindAnd: "e",
+        kindOr: "ou",
+        invalidRate: "Use um valor de 0 a 100.",
+
         readAs: "Interpretado como",
-        moneyPlaceholder: "Ex.: 100K, 10M, 1B, 1T"
+        moneyPlaceholder: "Ex.: 100K, 10M, 1bi, 1tri"
     },
 
     en: {
         subtitle: "Calculate how long your money will last while rolling.",
-        tabs: ["⏳ How long it lasts", "🎯 How much I need", "📊 Compare worlds"],
+        tabs: ["⏳ How long it lasts", "🎯 How much I need", "📊 Compare worlds", "♻️ Auto Sell"],
 
         money: "💸 Available money",
         stars: "⭐ Stars per opening",
@@ -341,9 +489,37 @@ const TEXT = {
         longMany: "From World {n} and below you can roll for 1 year or more",
         longOne: "In World {n} you can roll for 1 year or more",
 
-        invalid: "Invalid value. Use numbers and suffixes such as K, M, B, T, Qa... or aa, ab...",
+        invalid: "Invalid value. Use numbers and suffixes such as K, M, B/bil, T/tril, Qa... or aa, ab...",
 
         scale: "Scale: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... no limit.",
+
+        autoSell: "♻️ With Auto Sell, the calculator counts the automatic sale of {plural} characters from every world: each {singular} character sold returns money, and the percentage you set adjusts how many of the opened characters are actually sold. This is only an estimate, real results may vary. \"Money spent\" is the net cost (what came back is already subtracted).",
+        autoSellOff: "♻️ Without Auto Sell: no money comes back from sales, the calculation uses only the full cost of each opening.",
+        compareNoSell: "♻️ This comparison does not include Auto Sell.",
+        autoSellShort: "♻️ With Auto Sell ({kind}) — estimate",
+        autoSellShortOff: "♻️ Without Auto Sell",
+        autoSellLabel: "♻️ Auto Sell",
+        autoSellOptions: ["With Auto Sell (estimate)", "Without Auto Sell"],
+        invalidRateSum: "The percentages together cannot exceed 100%.",
+        infoButton: "ℹ️ How does Auto Sell work?",
+        autoSellSelectHint: "Choose the types and % in the Auto Sell tab.",
+        autoSellSelectHintBad: "Check the % in the Auto Sell tab.",
+        autoSellPanelTitle: "Auto-Sell",
+        autoSellPanelHint: "Enter the % of each type among the opened characters (the total cannot exceed 100%). Only applies with “With Auto Sell” in the other tabs.",
+        autoSellNone: "No type is turned on in Auto Sell, so nothing is returned. Turn types on in the Auto Sell tab.",
+        autoSellInfinite: "With these %, Auto Sell returns at least what an opening costs in this world, so the money never runs out (∞). Check the %.",
+        rarityNames: ["Common", "Rare", "Epic", "Legendary"],
+        kindEpic: "epic",
+        kindEpicOne: "epic",
+        kindLegendary: "legendary",
+        kindLegendaryOne: "legendary",
+        kindCommon: "common",
+        kindRare: "rare",
+        kindCommonOne: "common",
+        kindRareOne: "rare",
+        kindAnd: "and",
+        kindOr: "or",
+        invalidRate: "Use a value from 0 to 100.",
 
         readAs: "Interpreted as",
         moneyPlaceholder: "e.g. 100K, 10M, 1B, 1T"
@@ -351,7 +527,7 @@ const TEXT = {
 
     es: {
         subtitle: "Calcula cuánto tiempo durará tu dinero al hacer tiradas.",
-        tabs: ["⏳ Cuánto dura", "🎯 Cuánto necesito", "📊 Comparar mundos"],
+        tabs: ["⏳ Cuánto dura", "🎯 Cuánto necesito", "📊 Comparar mundos", "♻️ Auto Sell"],
 
         money: "💸 Dinero disponible",
         stars: "⭐ Estrellas por apertura",
@@ -398,9 +574,37 @@ const TEXT = {
         longMany: "Desde el Mundo {n} hacia abajo puedes girar durante 1 año o más",
         longOne: "En el Mundo {n} puedes girar durante 1 año o más",
 
-        invalid: "Valor inválido. Usa números y sufijos como K, M, B, T, Qa... o aa, ab...",
+        invalid: "Valor inválido. Usa números y sufijos como K, M, B/bi, T/tri, Qa... o aa, ab...",
 
         scale: "Escala: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc... Vg, aa, ab... sin límite.",
+
+        autoSell: "♻️ Con Auto Sell, la calculadora cuenta la venta automática de los personajes {plural} de todos los mundos: cada personaje {singular} vendido devuelve dinero, y el porcentaje ajusta cuántos de los personajes abiertos realmente se venden. Es solo una estimación, el resultado real puede variar. \"Dinero utilizado\" es el gasto neto (ya descontando lo que volvió).",
+        autoSellOff: "♻️ Sin Auto Sell: no vuelve dinero de las ventas, el cálculo usa solo el costo completo de cada apertura.",
+        compareNoSell: "♻️ Esta comparación no cuenta el Auto Sell.",
+        autoSellShort: "♻️ Con Auto Sell ({kind}) — estimación",
+        autoSellShortOff: "♻️ Sin Auto Sell",
+        autoSellLabel: "♻️ Auto Sell",
+        autoSellOptions: ["Con Auto Sell (estimación)", "Sin Auto Sell"],
+        invalidRateSum: "La suma de los porcentajes no puede pasar de 100%.",
+        infoButton: "ℹ️ ¿Cómo funciona el Auto Sell?",
+        autoSellSelectHint: "Elige los tipos y los % en la pestaña Auto Sell.",
+        autoSellSelectHintBad: "Revisa los % en la pestaña Auto Sell.",
+        autoSellPanelTitle: "Auto-Sell",
+        autoSellPanelHint: "Escribe el % de cada tipo entre los personajes abiertos (la suma no puede pasar de 100%). Solo vale con “Con Auto Sell” en las otras pestañas.",
+        autoSellNone: "Ningún tipo está activado en Auto Sell, así que no se devuelve nada. Activa los tipos en la pestaña Auto Sell.",
+        autoSellInfinite: "Con estos %, el Auto Sell devuelve al menos lo que cuesta cada apertura en este mundo, así que el dinero nunca se acaba (∞). Revisa los %.",
+        rarityNames: ["Común", "Raro", "Épico", "Legendario"],
+        kindEpic: "épicos",
+        kindEpicOne: "épico",
+        kindLegendary: "legendarios",
+        kindLegendaryOne: "legendario",
+        kindCommon: "comunes",
+        kindRare: "raros",
+        kindCommonOne: "común",
+        kindRareOne: "raro",
+        kindAnd: "y",
+        kindOr: "o",
+        invalidRate: "Usa un valor de 0 a 100.",
 
         readAs: "Interpretado como",
         moneyPlaceholder: "Ej.: 100K, 10M, 1B, 1T"
@@ -419,6 +623,7 @@ const elements = {
     speed,
     vip,
     world,
+    autoSell,
     reverseTime,
     reverseUnit
 };
@@ -516,12 +721,174 @@ function showHint(input, hintElement, value) {
    CONSTRUÇÃO DOS SELECTS
 ========================================= */
 
+// Tipos ligados na aba Auto Sell
+function activeRarities() {
+    return RARITIES.filter(r => autoSellState[r.key].on);
+}
+
+// Nomes dos tipos de personagem escolhidos (ex.: "comuns, raros e épicos")
+function kindNames(t, singular) {
+    const names = activeRarities().map(r => singular ? t[r.one] : t[r.kind]);
+    const join = singular ? t.kindOr : t.kindAnd;
+
+    if (names.length < 2) return names.join("");
+
+    return names.slice(0, -1).join(", ") + " " + join + " " + names[names.length - 1];
+}
+
+// Botão que abre/fecha a explicação do Auto Sell (abas 1, 2 e Auto Sell)
+function updateAutoSellNote() {
+    const t = TEXT[LANG];
+    const active = activeRarities();
+
+    const explanation = t.autoSell
+        .replace(/\{plural\}/g, kindNames(t, false))
+        .replace(/\{singular\}/g, kindNames(t, true));
+
+    document.querySelectorAll(".ladder:not(#compareNote)").forEach(element => {
+        element.textContent = "";
+
+        // Na aba Auto Sell o botão sempre aparece; nas outras, só com Auto Sell ligado
+        const always = element.dataset.always === "true";
+
+        if (!always && !autoSellOn()) {
+            element.textContent = t.autoSellOff;
+            return;
+        }
+
+        // Nenhum tipo ligado: só um aviso curto, sem botão
+        if (active.length === 0) {
+            element.textContent = t.autoSellNone;
+            return;
+        }
+
+        const button = document.createElement("button");
+        const box = document.createElement("div");
+
+        button.type = "button";
+        button.className = "info-button";
+        button.textContent = t.infoButton;
+        button.setAttribute("aria-expanded", "false");
+
+        box.className = "info-text";
+        box.hidden = true;
+        box.textContent = explanation;
+
+        button.addEventListener("click", () => {
+            box.hidden = !box.hidden;
+            button.setAttribute("aria-expanded", String(!box.hidden));
+        });
+
+        element.append(button, box);
+    });
+
+    // Comparar mundos nunca conta o Auto Sell
+    $("compareNote").textContent = t.compareNoSell;
+}
+
+/* =========================================
+   ABA AUTO SELL (liga/desliga cada tipo e a %)
+========================================= */
+
+function buildAutoSellPanel() {
+    const rows = $("autoSellRows");
+
+    rows.textContent = "";
+
+    RARITIES.forEach(r => {
+        const row = document.createElement("div");
+        const name = document.createElement("span");
+        const rateBox = document.createElement("label");
+        const input = document.createElement("input");
+        const percent = document.createElement("span");
+        const toggle = document.createElement("button");
+
+        row.className = "auto-row";
+        row.id = "autoRow_" + r.key;
+
+        name.className = "auto-name rarity-" + r.key;
+        name.id = "autoName_" + r.key;
+
+        rateBox.className = "auto-rate-box";
+
+        input.type = "text";
+        input.id = "autoRate_" + r.key;
+        input.className = "auto-rate";
+        input.inputMode = "decimal";
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.value = autoSellState[r.key].rate;
+
+        percent.textContent = "%";
+
+        toggle.type = "button";
+        toggle.id = "autoSwitch_" + r.key;
+        toggle.className = "auto-switch";
+        toggle.setAttribute("role", "switch");
+
+        // Digitar a %
+        input.addEventListener("input", () => {
+            autoSellState[r.key].rate = input.value;
+            updateAutoSellNote();
+            calculate();
+        });
+
+        // Ligar/desligar o tipo
+        toggle.addEventListener("click", () => {
+            autoSellState[r.key].on = !autoSellState[r.key].on;
+            syncAutoSellRows();
+            updateAutoSellNote();
+            calculate();
+        });
+
+        rateBox.append(input, percent);
+        row.append(name, rateBox, toggle);
+        rows.append(row);
+    });
+
+    syncAutoSellRows();
+}
+
+// Deixa o visual de cada linha igual ao que está guardado
+function syncAutoSellRows() {
+    RARITIES.forEach(r => {
+        const state = autoSellState[r.key];
+        const toggle = $("autoSwitch_" + r.key);
+        const input = $("autoRate_" + r.key);
+
+        toggle.setAttribute("aria-checked", String(state.on));
+        toggle.textContent = state.on ? "On" : "Off";
+
+        input.disabled = !state.on;
+        input.value = state.rate;
+
+        $("autoRow_" + r.key).className = state.on ? "auto-row" : "auto-row off";
+    });
+}
+
+// Textos da aba (título e nomes dos tipos)
+function updateAutoSellPanel() {
+    const t = TEXT[LANG];
+
+    $("autoSellTitle").textContent = t.autoSellPanelTitle;
+
+    RARITIES.forEach((r, index) => {
+        const label = t.rarityNames[index];
+
+        $("autoName_" + r.key).textContent = label;
+        $("autoRate_" + r.key).setAttribute("aria-label", label + " %");
+        $("autoSwitch_" + r.key).setAttribute("aria-label", "Auto Sell " + label);
+    });
+}
+
 function buildSelects() {
     const t = TEXT[LANG];
 
     const speedValue = speed.value || "0";
     const vipValue = vip.value || "0";
     const worldValue = world.value || "0";
+    // Ao entrar no site, o Auto Sell começa desativado ("1" = sem Auto Sell)
+    const autoSellValue = autoSell.value || "1";
 
     // Velocidades
     speed.innerHTML = t.speeds
@@ -532,6 +899,13 @@ function buildSelects() {
 
     // VIP
     vip.innerHTML = t.vips
+        .map((label, index) => {
+            return `<option value="${index}">${label}</option>`;
+        })
+        .join("");
+
+    // Auto Sell
+    autoSell.innerHTML = t.autoSellOptions
         .map((label, index) => {
             return `<option value="${index}">${label}</option>`;
         })
@@ -552,6 +926,7 @@ function buildSelects() {
     speed.value = speedValue;
     vip.value = vipValue;
     world.value = worldValue;
+    autoSell.value = autoSellValue;
 }
 
 /* =========================================
@@ -586,6 +961,7 @@ function translate() {
     $("speedLabel").textContent = t.speed;
     $("vipLabel").textContent = t.vip;
     $("worldLabel").textContent = t.world;
+    $("autoSellLabel").textContent = t.autoSellLabel;
 
     // Resultado principal
     $("resultTitle").textContent = t.result;
@@ -627,6 +1003,8 @@ function translate() {
         .join("");
 
     buildSelects();
+    updateAutoSellPanel();
+    updateAutoSellNote();
     updateTabs();
     calculate();
 }
@@ -638,7 +1016,7 @@ function translate() {
 function updateTabs() {
     const t = TEXT[LANG];
 
-    [1, 2, 3].forEach(number => {
+    [1, 2, 3, 4].forEach(number => {
         const tab = $("tab" + number);
 
         tab.textContent = t.tabs[number - 1];
@@ -649,6 +1027,11 @@ function updateTabs() {
         );
     });
 
+    // Na aba Auto Sell só aparece o painel dos tipos
+    $("mainInputs").hidden = currentTab === 4;
+    $("autoSellTab").hidden = currentTab !== 4;
+    copyButton.hidden = currentTab === 4;
+
     // Campos
     $("moneyField").hidden = currentTab === 2;
     $("reverseInputs").hidden = currentTab !== 2;
@@ -658,8 +1041,9 @@ function updateTabs() {
     $("reverseResult").hidden = currentTab !== 2;
     $("compareResult").hidden = currentTab !== 3;
 
-    // Mundo não é necessário na comparação
+    // Mundo e Auto Sell não são usados na comparação
     $("worldField").hidden = currentTab === 3;
+    $("autoSellField").hidden = currentTab === 3;
 }
 
 function setTab(number) {
@@ -667,6 +1051,107 @@ function setTab(number) {
 
     updateTabs();
     calculate();
+}
+
+/* =========================================
+   CUSTO COM AUTO SELL
+   (valores multiplicados por 4 para evitar frações do VIP)
+========================================= */
+
+// Lê a porcentagem (0 a 100) e devolve em centésimos de %: 100% = 10000n
+function parseRate(input) {
+    const text = String(input)
+        .replace(/\s+/g, "")
+        .replace("%", "")
+        .replace(",", ".");
+
+    if (!/^\d+(\.\d+)?$/.test(text)) return null;
+
+    const number = Number(text);
+
+    if (number > 100) return null;
+
+    return BigInt(Math.round(number * 100));
+}
+
+// Mostra a porcentagem como texto (ex.: 62,5)
+function rateText(value) {
+    const rate = parseRate(value);
+
+    return rate === null
+        ? "—"
+        : (Number(rate) / 100).toString().replace(".", SEP);
+}
+
+// Opções do Auto Sell nas abas principais: 0 = com Auto Sell, 1 = sem Auto Sell
+function autoSellOn() {
+    return autoSell.value !== "1";
+}
+
+// Confere as % da aba Auto Sell (só os tipos ligados contam)
+function autoSellConfig() {
+    const bad = {};
+    let sum = 0n;
+    let valid = true;
+
+    activeRarities().forEach(r => {
+        const rate = parseRate(autoSellState[r.key].rate);
+
+        if (rate === null) {
+            bad[r.key] = true;
+            valid = false;
+        } else {
+            sum += rate;
+        }
+    });
+
+    // Os tipos juntos não passam de 100%
+    const sumOk = !valid || sum <= 10000n;
+
+    return { bad, sumOk, valid: valid && sumOk };
+}
+
+// Dinheiro devolvido por estrela, em centésimos de % (cada tipo ligado com sua porcentagem)
+function sellPerStar(worldIndex) {
+    let total = 0n;
+
+    activeRarities().forEach(r => {
+        total += r.sell[worldIndex] * (parseRate(autoSellState[r.key].rate) ?? 0n);
+    });
+
+    return total;
+}
+
+function costs(starsPerOpening, worldIndex, vipMultiplier, useSell = autoSellOn()) {
+    // Custo de uma abertura
+    const cost = starsPerOpening * WORLDS[worldIndex] * vipMultiplier;
+
+    // Dinheiro que volta com o Auto Sell
+    const sell = useSell
+        ? starsPerOpening * 4n * sellPerStar(worldIndex) / 10000n
+        : 0n;
+
+    return {
+        cost,
+        sell,
+        net: cost - sell
+    };
+}
+
+// Você só abre se tiver o custo cheio na mão; depois de cada abertura o Auto Sell devolve parte
+function countOpenings(availableMoney, money4) {
+    const available4 = availableMoney * 4n;
+
+    if (available4 < money4.cost) {
+        return 0n;
+    }
+
+    // Se o Auto Sell devolve pelo menos o que a abertura custa, o dinheiro nunca acaba (null = infinito)
+    if (money4.net <= 0n) {
+        return null;
+    }
+
+    return (available4 - money4.cost) / money4.net + 1n;
 }
 
 /* =========================================
@@ -690,8 +1175,33 @@ function calculate() {
     showHint(money, $("moneyHint"), availableMoney);
     showHint(stars, $("starsHint"), starsPerOpening);
 
+    // Auto Sell: confere as % da aba Auto Sell
+    const config = autoSellConfig();
+    const panelHint = $("autoSellPanelHint");
+
+    panelHint.className = config.valid ? "hint" : "hint err";
+    panelHint.textContent = config.valid
+        ? t.autoSellPanelHint
+        : (config.sumOk ? t.invalidRate : t.invalidRateSum);
+
+    RARITIES.forEach(r => {
+        const hasError =
+            Boolean(config.bad[r.key]) ||
+            (!config.sumOk && autoSellState[r.key].on);
+
+        $("autoRate_" + r.key).classList.toggle("err", hasError);
+    });
+
+    // Aviso embaixo da opção das abas principais
+    const rateOk = currentTab === 3 || !autoSellOn() || config.valid;
+    const selectHint = $("autoSellHint");
+
+    selectHint.className = rateOk ? "hint" : "hint err";
+    selectHint.textContent = rateOk ? t.autoSellSelectHint : t.autoSellSelectHintBad;
+
     // Validação
     const valid =
+        rateOk &&
         availableMoney !== null &&
         starsPerOpening !== null &&
         starsPerOpening > 0n &&
@@ -725,47 +1235,58 @@ function calculate() {
     // Desconto VIP
     const vipMultiplier = VIP_MULTIPLIERS[vipIndex];
 
-    // Custo da abertura multiplicado por quatro
-    const costPerOpeningTimesFour =
-        starsPerOpening * costPerStar * vipMultiplier;
+    // Custo, retorno do Auto Sell e custo líquido (tudo multiplicado por quatro)
+    const money4 = costs(starsPerOpening, worldIndex, vipMultiplier);
 
     // Quantidade de aberturas possíveis
     const totalOpenings =
-        (availableMoney * 4n) / costPerOpeningTimesFour;
+        countOpenings(availableMoney, money4);
 
-    // Dinheiro utilizado
-    const totalCost =
-        totalOpenings * costPerOpeningTimesFour / 4n;
+    const infinite = totalOpenings === null;
+
+    // Aviso quando o Auto Sell devolve pelo menos o custo da abertura (só nas abas 1 e 2)
+    if (currentTab !== 3 && money4.net <= 0n) {
+        const selectHint = $("autoSellHint");
+
+        selectHint.className = "hint err";
+        selectHint.textContent = t.autoSellInfinite;
+    }
+
+    // Dinheiro utilizado (líquido, já descontando o Auto Sell)
+    const totalCost = infinite
+        ? 0n
+        : totalOpenings * money4.net / 4n;
 
     // Dinheiro restante
     const remainingMoney =
         availableMoney - totalCost;
 
     // Tempo total
-    const totalMilliseconds =
-        totalOpenings *
-        BASE_MS *
-        speedMultiplier[1] /
-        speedMultiplier[0];
+    const totalMilliseconds = infinite
+        ? 0n
+        : totalOpenings *
+          BASE_MS *
+          speedMultiplier[1] /
+          speedMultiplier[0];
 
-    // Exibição dos resultados
-    $("time").textContent = formatTime(totalMilliseconds);
+    // Exibição dos resultados (∞ quando o dinheiro nunca acaba)
+    $("time").textContent = infinite ? "∞" : formatTime(totalMilliseconds);
 
     $("openings").textContent =
-        formatMoney(totalOpenings);
+        infinite ? "∞" : formatMoney(totalOpenings);
 
     $("totalStars").textContent =
-        formatMoney(totalOpenings * starsPerOpening);
+        infinite ? "∞" : formatMoney(totalOpenings * starsPerOpening);
 
     $("used").textContent =
         formatMoney(totalCost);
 
     $("left").textContent =
-        formatMoney(remainingMoney);
+        infinite ? "∞" : formatMoney(remainingMoney);
 
     // Executa os cálculos adicionais
     calculateRequiredMoney(
-        costPerOpeningTimesFour,
+        money4,
         speedMultiplier
     );
 
@@ -783,7 +1304,7 @@ function calculate() {
    TEMPO DESEJADO -> DINHEIRO NECESSÁRIO
 ========================================= */
 
-function calculateRequiredMoney(costPerOpeningTimesFour, speedMultiplier) {
+function calculateRequiredMoney(money4, speedMultiplier) {
     const desiredTime = parseAmount(reverseTime.value);
 
     showHint(
@@ -818,10 +1339,16 @@ function calculateRequiredMoney(costPerOpeningTimesFour, speedMultiplier) {
         ) / denominator;
 
     // Dinheiro necessário, arredondado para cima
+    // (a última abertura precisa do custo cheio; as anteriores saem líquidas)
+    // Se o Auto Sell devolve pelo menos o custo, basta ter o custo cheio de uma abertura
     const requiredMoney =
-        (
-            requiredOpenings * costPerOpeningTimesFour + 3n
-        ) / 4n;
+        requiredOpenings === 0n
+            ? 0n
+            : (
+                (money4.net > 0n
+                    ? requiredOpenings * money4.net + money4.sell
+                    : money4.cost) + 3n
+            ) / 4n;
 
     $("requiredMoney").textContent =
         formatMoney(requiredMoney);
@@ -847,13 +1374,13 @@ function compareWorlds(
     const longWorlds = [];
 
     WORLDS.forEach((worldCost, index) => {
-        // Custo de abertura no mundo atual
-        const unitCost =
-            starsPerOpening * worldCost * vipMultiplier;
+        // Custo e Auto Sell da abertura nesse mundo
+        const worldMoney4 =
+            costs(starsPerOpening, index, vipMultiplier, false);
 
         // Aberturas possíveis
         const worldOpenings =
-            (availableMoney * 4n) / unitCost;
+            countOpenings(availableMoney, worldMoney4);
 
         // Tempo disponível
         const worldMilliseconds =
@@ -907,12 +1434,24 @@ function selectedText(select) {
     return select.options[select.selectedIndex].textContent;
 }
 
+// Ex.: "comuns 70% + raros 30%"
+function copyKinds() {
+    const t = TEXT[LANG];
+
+    return activeRarities()
+        .map(r => t[r.kind] + " " + rateText(autoSellState[r.key].rate) + "%")
+        .join(" + ");
+}
+
 function buildCopyText() {
     const lines = [
         "🎰 Gacha Calculator",
         "⭐ " + stars.value +
         " • ⚡ " + selectedText(speed) +
         " • 👑 " + selectedText(vip),
+        currentTab !== 3 && autoSellOn() && activeRarities().length > 0
+            ? TEXT[LANG].autoSellShort.replace("{kind}", copyKinds())
+            : TEXT[LANG].autoSellShortOff,
         ""
     ];
 
@@ -1093,6 +1632,16 @@ function resetCalculator() {
     speed.value = "0";
     vip.value = "0";
     world.value = "0";
+    autoSell.value = "1";
+
+    autoSellState.common = { on: false, rate: "0" };
+    autoSellState.rare = { on: false, rate: "0" };
+    autoSellState.epic = { on: false, rate: "0" };
+    autoSellState.legendary = { on: false, rate: "0" };
+
+    syncAutoSellRows();
+
+    updateAutoSellNote();
 
     reverseTime.value = "10";
     reverseUnit.value = "0";
@@ -1108,6 +1657,7 @@ function resetCalculator() {
 $("tab1").addEventListener("click", () => setTab(1));
 $("tab2").addEventListener("click", () => setTab(2));
 $("tab3").addEventListener("click", () => setTab(3));
+$("tab4").addEventListener("click", () => setTab(4));
 
 // Troca de idioma
 document.querySelectorAll(".language-btn").forEach(button => {
@@ -1127,6 +1677,9 @@ Object.values(elements).forEach(input => {
     input.addEventListener("input", calculate);
     input.addEventListener("change", calculate);
 });
+
+// Troca a explicação ao ligar/desligar o Auto Sell
+autoSell.addEventListener("change", updateAutoSellNote);
 
 // Restaurar configurações
 resetButton.addEventListener("click", resetCalculator);
@@ -1161,5 +1714,6 @@ try {
    INICIALIZAÇÃO DO SITE
 ========================================= */
 
+buildAutoSellPanel();
 translate();
 updateThemeIcon();

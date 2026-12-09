@@ -37,6 +37,7 @@
         <button type="button" role="tab" id="tab1" aria-selected="true"></button>
         <button type="button" role="tab" id="tab2" aria-selected="false"></button>
         <button type="button" role="tab" id="tab3" aria-selected="false"></button>
+        <button type="button" role="tab" id="tab4" aria-selected="false"></button>
     </nav>
 
     <section class="card" id="mainInputs">
@@ -81,6 +82,12 @@
         <div class="field" id="worldField">
             <label for="world" id="worldLabel"></label>
             <select id="world"></select>
+        </div>
+
+        <div class="field" id="autoSellField">
+            <label for="autoSell" id="autoSellLabel"></label>
+            <select id="autoSell"></select>
+            <div class="hint" id="autoSellHint"></div>
         </div>
 
     </section>
@@ -128,6 +135,8 @@
                 <strong id="requiredOpenings">0</strong>
             </div>
         </div>
+
+        <div class="ladder"></div>
     </section>
 
     <section class="result" id="compareResult" hidden>
@@ -147,6 +156,19 @@
                 <tbody id="compareBody"></tbody>
             </table>
         </div>
+
+        <div class="ladder" id="compareNote"></div>
+    </section>
+
+    <section class="card" id="autoSellTab" hidden>
+        <div class="autosell-panel">
+            <div class="autosell-title" id="autoSellTitle"></div>
+            <div id="autoSellRows"></div>
+        </div>
+
+        <div class="hint" id="autoSellPanelHint"></div>
+
+        <div class="ladder" data-always="true"></div>
     </section>
 
     <button type="button" class="copy-button" id="copyButton"></button>

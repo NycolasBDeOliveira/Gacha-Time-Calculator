@@ -10,6 +10,10 @@
     --accent-soft: #eee5ff;
     --teal: #0f7f74;
     --bad: #b3261e;
+    --rare: #1a6fc4;
+    --epic: #8a3ffc;
+    --legendary: #a86b00;
+    --on: #2e8b57;
 }
 
 :root[data-theme="dark"] {
@@ -24,6 +28,10 @@
     --accent-soft: #30264a;
     --teal: #5ed3c4;
     --bad: #ff8a80;
+    --rare: #5eb0ff;
+    --epic: #c79bff;
+    --legendary: #e3b04b;
+    --on: #4aa57a;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -62,7 +70,7 @@ h1 { font-size: 25px; line-height: 1.2; margin-bottom: 8px; }
 .language-btn:hover, .theme-button:hover { color: var(--text); border-color: var(--accent); }
 .theme-button { min-width: 38px; min-height: 36px; border: 1px solid var(--line); background: var(--panel-alt); font-size: 16px; }
 
-.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; padding: 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; padding: 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
 .tabs button { min-width: 0; border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 10px 5px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
 
@@ -86,6 +94,29 @@ input.err { border-color: var(--bad); }
 .stat strong { display: block; color: var(--text); font-size: 16px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .stat.money strong { color: var(--teal); }
 .ladder { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.info-button { display: inline-block; max-width: 100%; padding: 9px 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-alt); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: .2s; }
+.info-button:hover { border-color: var(--accent); }
+.info-text { margin-top: 10px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+
+/* Aba Auto Sell: painel no mesmo estilo do site, com liga/desliga */
+.autosell-panel { overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.autosell-title { padding: 12px 18px; background: var(--panel-alt); color: var(--text); border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 800; }
+.auto-row { display: flex; align-items: center; gap: 14px; padding: 13px 18px; }
+.auto-row + .auto-row { border-top: 1px solid var(--line); }
+.auto-row.off .auto-name { opacity: .5; }
+.auto-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
+.rarity-common { color: var(--text); }
+.rarity-rare { color: var(--rare); }
+.rarity-epic { color: var(--epic); }
+.rarity-legendary { color: var(--legendary); }
+.auto-rate-box { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+.auto-rate-box input { width: 78px; height: 34px; padding: 0 10px; background: var(--panel); text-align: right; font-size: 13px; }
+.auto-rate-box input:disabled { opacity: .45; }
+.auto-rate-box input.err { border-color: var(--bad); }
+.auto-switch { position: relative; flex-shrink: 0; width: 64px; height: 26px; padding: 0 0 0 11px; border: 2px solid var(--on); border-radius: 14px; background: var(--panel); color: var(--text); text-align: left; font-size: 10px; font-weight: 700; cursor: pointer; }
+.auto-switch::after { content: ""; position: absolute; top: 2px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on); }
+.auto-switch[aria-checked="false"] { padding: 0 11px 0 0; border-color: var(--line); color: var(--muted); text-align: right; }
+.auto-switch[aria-checked="false"]::after { right: auto; left: 3px; background: var(--muted); }
 
 .table-wrap { overflow-x: auto; margin-top: 8px; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -104,6 +135,7 @@ footer { margin-top: 18px; color: var(--muted); text-align: center; font-size: 1
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (max-width: 620px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     body { padding: 12px; }
     .container { padding: 19px; }
     .header { flex-direction: column; align-items: stretch; }
