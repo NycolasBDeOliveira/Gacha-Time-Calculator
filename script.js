@@ -423,6 +423,12 @@ const TEXT = {
         autoSellPanelHint: "Digite a % de cada tipo entre os personagens abertos (a soma não pode passar de 100%). Só vale com “Com Auto Sell” nas outras abas.",
         autoSellNone: "Nenhum tipo está ligado no Auto Sell, então nada é devolvido. Ligue os tipos na aba Auto Sell.",
         autoSellInfinite: "Com essas %, o Auto Sell devolve pelo menos o que a abertura custa neste mundo, então o dinheiro nunca acaba (∞). Confira as %.",
+        exampleButton: "💡 Exemplo de como preencher as %",
+        exampleMythical: "Mítico",
+        exampleAlt: "Tela de chances do jogo: Common 41,17% (duas vezes), Rare 12,03%, Epic 4,38%, Legendary 1,18% e Mythical 0,07%",
+        exampleIntro: "No jogo, cada personagem mostra a sua chance de sair, como na imagem e nos quadradinhos acima. A % do Auto Sell é a soma das chances de todos os personagens do mesmo tipo. Aqui o Comum aparece duas vezes: 41,17% + 41,17% = 82,34%.",
+        exampleFill: "Então, nesta aba, ligue Comum, Raro, Épico e Lendário e digite 82,34, 12,03, 4,38 e 1,18. O Mítico não tem Auto Sell na calculadora, então fica de fora. A soma (99,93%) não passa de 100%, está certo.",
+        exampleMean: "Na prática, a cada 100 estrelas abertas, cerca de 82 são comuns, 12 raras, 4 épicas e 1 lendária, e cada uma devolve o valor de venda do seu tipo.",
         rarityNames: ["Comum", "Raro", "Épico", "Lendário"],
         kindEpic: "épicos",
         kindEpicOne: "épico",
@@ -508,6 +514,12 @@ const TEXT = {
         autoSellPanelHint: "Enter the % of each type among the opened characters (the total cannot exceed 100%). Only applies with “With Auto Sell” in the other tabs.",
         autoSellNone: "No type is turned on in Auto Sell, so nothing is returned. Turn types on in the Auto Sell tab.",
         autoSellInfinite: "With these %, Auto Sell returns at least what an opening costs in this world, so the money never runs out (∞). Check the %.",
+        exampleButton: "💡 Example of how to fill in the %",
+        exampleMythical: "Mythical",
+        exampleAlt: "Game drop chances screen: Common 41.17% (twice), Rare 12.03%, Epic 4.38%, Legendary 1.18% and Mythical 0.07%",
+        exampleIntro: "In the game, each character shows its drop chance, as in the image and the little squares above. The Auto Sell % is the sum of the chances of all characters of the same type. Here Common appears twice: 41.17% + 41.17% = 82.34%.",
+        exampleFill: "So, in this tab, turn on Common, Rare, Epic and Legendary and type 82.34, 12.03, 4.38 and 1.18. Mythical has no Auto Sell in the calculator, so it is left out. The total (99.93%) does not exceed 100%, which is fine.",
+        exampleMean: "In practice, out of every 100 stars opened, about 82 are common, 12 rare, 4 epic and 1 legendary, and each one returns the sell value of its type.",
         rarityNames: ["Common", "Rare", "Epic", "Legendary"],
         kindEpic: "epic",
         kindEpicOne: "epic",
@@ -593,6 +605,12 @@ const TEXT = {
         autoSellPanelHint: "Escribe el % de cada tipo entre los personajes abiertos (la suma no puede pasar de 100%). Solo vale con “Con Auto Sell” en las otras pestañas.",
         autoSellNone: "Ningún tipo está activado en Auto Sell, así que no se devuelve nada. Activa los tipos en la pestaña Auto Sell.",
         autoSellInfinite: "Con estos %, el Auto Sell devuelve al menos lo que cuesta cada apertura en este mundo, así que el dinero nunca se acaba (∞). Revisa los %.",
+        exampleButton: "💡 Ejemplo de cómo llenar los %",
+        exampleMythical: "Mítico",
+        exampleAlt: "Pantalla de probabilidades del juego: Common 41,17% (dos veces), Rare 12,03%, Epic 4,38%, Legendary 1,18% y Mythical 0,07%",
+        exampleIntro: "En el juego, cada personaje muestra su probabilidad de salir, como en la imagen y en los cuadritos de arriba. El % del Auto Sell es la suma de las probabilidades de todos los personajes del mismo tipo. Aquí el Común aparece dos veces: 41,17% + 41,17% = 82,34%.",
+        exampleFill: "Entonces, en esta pestaña, activa Común, Raro, Épico y Legendario y escribe 82,34, 12,03, 4,38 y 1,18. El Mítico no tiene Auto Sell en la calculadora, así que se deja fuera. La suma (99,93%) no pasa de 100%, está bien.",
+        exampleMean: "En la práctica, de cada 100 estrellas abiertas, unas 82 son comunes, 12 raras, 4 épicas y 1 legendaria, y cada una devuelve el valor de venta de su tipo.",
         rarityNames: ["Común", "Raro", "Épico", "Legendario"],
         kindEpic: "épicos",
         kindEpicOne: "épico",
@@ -866,6 +884,75 @@ function syncAutoSellRows() {
     });
 }
 
+// Exemplo de como preencher as % (igual à tela de chances do jogo)
+const EXAMPLE_TILES = [
+    { type: "common", index: 0, percent: "41.17" },
+    { type: "common", index: 0, percent: "41.17" },
+    { type: "rare", index: 1, percent: "12.03" },
+    { type: "epic", index: 2, percent: "4.38" },
+    { type: "legendary", index: 3, percent: "1.18" },
+    { type: "mythical", index: -1, percent: "0.07" }
+];
+
+function updateAutoSellExample() {
+    const t = TEXT[LANG];
+    const wrap = $("autoSellExample");
+
+    wrap.textContent = "";
+
+    const button = document.createElement("button");
+    const box = document.createElement("div");
+    const grid = document.createElement("div");
+    const image = document.createElement("img");
+
+    image.className = "example-image";
+    image.src = "images/exemplo-auto-sell.png";
+    image.alt = t.exampleAlt;
+    image.loading = "lazy";
+
+    button.type = "button";
+    button.className = "info-button";
+    button.textContent = t.exampleButton;
+    button.setAttribute("aria-expanded", "false");
+
+    box.className = "info-text";
+    box.hidden = true;
+
+    grid.className = "example-grid";
+
+    EXAMPLE_TILES.forEach(tile => {
+        const card = document.createElement("div");
+        const name = document.createElement("b");
+        const value = document.createElement("span");
+
+        card.className = "example-tile tile-" + tile.type;
+
+        name.className = "rarity-" + tile.type;
+        name.textContent = tile.index >= 0 ? t.rarityNames[tile.index] : t.exampleMythical;
+
+        value.textContent = tile.percent.replace(".", SEP) + "%";
+
+        card.append(name, value);
+        grid.append(card);
+    });
+
+    box.append(image, grid);
+
+    [t.exampleIntro, t.exampleFill, t.exampleMean].forEach(text => {
+        const paragraph = document.createElement("p");
+
+        paragraph.textContent = text;
+        box.append(paragraph);
+    });
+
+    button.addEventListener("click", () => {
+        box.hidden = !box.hidden;
+        button.setAttribute("aria-expanded", String(!box.hidden));
+    });
+
+    wrap.append(button, box);
+}
+
 // Textos da aba (título e nomes dos tipos)
 function updateAutoSellPanel() {
     const t = TEXT[LANG];
@@ -1004,6 +1091,7 @@ function translate() {
 
     buildSelects();
     updateAutoSellPanel();
+    updateAutoSellExample();
     updateAutoSellNote();
     updateTabs();
     calculate();

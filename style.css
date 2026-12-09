@@ -12,6 +12,7 @@
     --bad: #b3261e;
     --rare: #1a6fc4;
     --epic: #8a3ffc;
+    --mythical: #b5348a;
     --legendary: #a86b00;
     --on: #2e8b57;
 }
@@ -30,6 +31,7 @@
     --bad: #ff8a80;
     --rare: #5eb0ff;
     --epic: #c79bff;
+    --mythical: #e58bc3;
     --legendary: #e3b04b;
     --on: #4aa57a;
 }
@@ -109,6 +111,20 @@ input.err { border-color: var(--bad); }
 .rarity-rare { color: var(--rare); }
 .rarity-epic { color: var(--epic); }
 .rarity-legendary { color: var(--legendary); }
+.rarity-mythical { color: var(--mythical); }
+.example-wrap { margin-top: 10px; }
+.example-image { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 12px; border: 1px solid var(--line); border-radius: 10px; }
+.example-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.example-tile { padding: 10px 6px; text-align: center; background: var(--bg); border: 2px solid var(--line); border-radius: 10px; }
+.example-tile b { display: block; font-size: 11px; }
+.example-tile span { display: block; margin-top: 4px; color: var(--text); font-size: 13px; font-weight: 800; }
+.tile-common { border-color: var(--muted); }
+.tile-rare { border-color: var(--rare); }
+.tile-epic { border-color: var(--epic); }
+.tile-legendary { border-color: var(--legendary); }
+.tile-mythical { border-color: var(--mythical); }
+.info-text p { margin: 0 0 8px; }
+.info-text p:last-child { margin-bottom: 0; }
 .auto-rate-box { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
 .auto-rate-box input { width: 78px; height: 34px; padding: 0 10px; background: var(--panel); text-align: right; font-size: 13px; }
 .auto-rate-box input:disabled { opacity: .45; }
