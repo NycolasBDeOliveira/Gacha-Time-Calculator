@@ -262,52 +262,53 @@ const WORLDS = [
 ];
 
 // Auto Sell: dinheiro devolvido por estrela aberta em cada mundo
+// (valores guardados em centésimos: 267n = 2,67)
 // Personagens comuns
 const AUTO_SELL_COMMON = [
-    22n,
-    64n,
-    560n,
-    2848n,
-    11620n,
-    47396n,
-    277906n,
-    1232162n
+    100n,
+    367n,
+    3733n,
+    38000n,
+    194000n,
+    987000n,
+    6041000n,
+    32858000n
 ];
 
 // Personagens raros
 const AUTO_SELL_RARE = [
-    39n,
-    126n,
-    1050n,
-    5250n,
-    21000n,
-    84000n,
-    484000n,
-    2100000n
+    200n,
+    733n,
+    7000n,
+    70000n,
+    350000n,
+    1750000n,
+    10500000n,
+    56000000n
 ];
 
 // Personagens épicos
 const AUTO_SELL_EPIC = [
-    59n,
-    185n,
-    1498n,
-    7322n,
-    28666n,
-    112207n,
-    631380n,
-    2686390n
+    267n,
+    1033n,
+    10000n,
+    97667n,
+    478000n,
+    2338000n,
+    13726000n,
+    71667000n
 ];
 
 // Personagens lendários
 const AUTO_SELL_LEGENDARY = [
-    90n,
-    274n,
-    2246n,
-    11052n,
-    43492n,
-    171186n,
-    968556n,
-    4143656n
+    1200n,
+    1500n,
+    14933n,
+    147000n,
+    725000n,
+    3566000n,
+    21056000n,
+    110000000n
 ];
 
 // Tipos de personagem do Auto Sell (na ordem em que aparecem na aba)
@@ -337,7 +338,11 @@ const SPEEDS = [
 // Multiplicadores VIP
 // Sem VIP = 100%
 // Com VIP = 75%
-const VIP_MULTIPLIERS = [4n, 3n];
+// Os valores do cálculo são guardados multiplicados por SCALE (400),
+// assim o desconto do VIP (x0,75) e os centavos do Auto Sell não perdem precisão
+const SCALE = 400n;
+
+const VIP_MULTIPLIERS = [SCALE, SCALE * 3n / 4n];
 
 // Tempo base de abertura
 const BASE_MS = 5150n;
@@ -1247,7 +1252,7 @@ function costs(starsPerOpening, worldIndex, vipMultiplier, useSell = autoSellOn(
 
     // Dinheiro que volta com o Auto Sell (mundo personalizado não tem valores de venda)
     const sell = useSell && worldIndex !== CUSTOM_WORLD
-        ? starsPerOpening * 4n * sellPerStar(worldIndex) / 10000n
+        ? (starsPerOpening * SCALE * sellPerStar(worldIndex) + 500000n) / 1000000n
         : 0n;
 
     return {
@@ -1259,7 +1264,7 @@ function costs(starsPerOpening, worldIndex, vipMultiplier, useSell = autoSellOn(
 
 // Você só abre se tiver o custo cheio na mão; depois de cada abertura o Auto Sell devolve parte
 function countOpenings(availableMoney, money4) {
-    const available4 = availableMoney * 4n;
+    const available4 = availableMoney * SCALE;
 
     if (available4 < money4.cost) {
         return 0n;
@@ -1396,7 +1401,7 @@ function calculate() {
     // Dinheiro utilizado (líquido, já descontando o Auto Sell)
     const totalCost = infinite
         ? 0n
-        : totalOpenings * money4.net / 4n;
+        : totalOpenings * money4.net / SCALE;
 
     // Dinheiro restante
     const remainingMoney =
@@ -1489,8 +1494,8 @@ function calculateRequiredMoney(money4, speedMultiplier) {
             : (
                 (money4.net > 0n
                     ? requiredOpenings * money4.net + money4.sell
-                    : money4.cost) + 3n
-            ) / 4n;
+                    : money4.cost) + SCALE - 1n
+            ) / SCALE;
 
     $("requiredMoney").textContent =
         formatMoney(requiredMoney);
