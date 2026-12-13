@@ -13,3 +13,5 @@ A aplicação realiza cálculos automáticos e apresenta informações como:
 **Tecnologias utilizadas:** HTML5, CSS3 e JavaScript.
 
 Projeto leve, responsivo e sem dependências externas.
+- ♻️ Aba **Auto Sell**: liga/desliga Comum, Raro, Épico e Lendário e define a % de cada um. Nas outras abas só escolhe Com/Sem Auto Sell. Com Auto Sell o resultado é uma estimativa; a explicação fica atrás do botão ℹ️.
+- 🔤 O campo de dinheiro aceita apelidos: `k`, `mil`, `m`, `mi`, `b`, `bi`, `bil`, `bilhão`, `t`, `tr`, `tri`, `trilhão`... (e em inglês/espanhol).

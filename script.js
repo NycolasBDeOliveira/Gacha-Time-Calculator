@@ -10,6 +10,7 @@ const stars = $("stars");
 const speed = $("speed");
 const vip = $("vip");
 const world = $("world");
+const customWorld = $("customWorld");
 const autoSell = $("autoSell");
 
 const reverseTime = $("reverseTime");
@@ -250,14 +251,14 @@ function parseAmount(input) {
 
 // Custo por estrela em cada mundo
 const WORLDS = [
-    80n,
-    300n,
-    2500n,
-    12500n,
-    50000n,
-    200000n,
-    1150000n,
-    5000000n
+    10n,       // Mundo 1 - Namek
+    50n,       // Mundo 2 - Naruto
+    500n,      // Mundo 3 - AoT
+    5000n,     // Mundo 4 - Bleach
+    25000n,    // Mundo 5 - Demon Slayer
+    125000n,   // Mundo 6 - HxH
+    750000n,   // Mundo 7 - Tokyo Ghoul
+    4000000n   // Mundo 8 - Jojo
 ];
 
 // Auto Sell: dinheiro devolvido por estrela aberta em cada mundo
@@ -365,6 +366,10 @@ const TEXT = {
         vip: "👑 Gamepass VIP",
         world: "🌎 Mundo / Custo por estrela",
         worldPrefix: "Mundo",
+        worldCustom: "✏️ Personalizado",
+        customWorldLabel: "✏️ Custo por estrela (mundo personalizado)",
+        customWorldHint: "Digite quanto custa cada estrela nesse mundo. Pode usar K, M, B, bi, tri...",
+        autoSellCustom: "Mundo personalizado: o Auto Sell não é contado, porque não há valores de venda para esse mundo.",
 
         result: "⏳ RESULTADO DO CÁLCULO",
         openings: "🎰 Total de aberturas",
@@ -456,6 +461,10 @@ const TEXT = {
         vip: "👑 VIP Gamepass",
         world: "🌎 World / Cost per star",
         worldPrefix: "World",
+        worldCustom: "✏️ Custom",
+        customWorldLabel: "✏️ Cost per star (custom world)",
+        customWorldHint: "Type how much each star costs in this world. You can use K, M, B, bil, tril...",
+        autoSellCustom: "Custom world: Auto Sell is not counted, because there are no sell values for this world.",
 
         result: "⏳ CALCULATION RESULTS",
         openings: "🎰 Total openings",
@@ -547,6 +556,10 @@ const TEXT = {
         vip: "👑 Gamepass VIP",
         world: "🌎 Mundo / Costo por estrella",
         worldPrefix: "Mundo",
+        worldCustom: "✏️ Personalizado",
+        customWorldLabel: "✏️ Costo por estrella (mundo personalizado)",
+        customWorldHint: "Escribe cuánto cuesta cada estrella en este mundo. Puedes usar K, M, B, bi, tri...",
+        autoSellCustom: "Mundo personalizado: el Auto Sell no se cuenta, porque no hay valores de venta para este mundo.",
 
         result: "⏳ RESULTADO DEL CÁLCULO",
         openings: "🎰 Total de aperturas",
@@ -641,6 +654,7 @@ const elements = {
     speed,
     vip,
     world,
+    customWorld,
     autoSell,
     reverseTime,
     reverseUnit
@@ -1009,6 +1023,9 @@ function buildSelects() {
         })
         .join("");
 
+    // Mundo personalizado (a pessoa digita o custo por estrela)
+    world.innerHTML += `<option value="custom">${t.worldCustom}</option>`;
+
     // Mantém os valores selecionados
     speed.value = speedValue;
     vip.value = vipValue;
@@ -1048,6 +1065,7 @@ function translate() {
     $("speedLabel").textContent = t.speed;
     $("vipLabel").textContent = t.vip;
     $("worldLabel").textContent = t.world;
+    $("customWorldLabel").textContent = t.customWorldLabel;
     $("autoSellLabel").textContent = t.autoSellLabel;
 
     // Resultado principal
@@ -1210,12 +1228,25 @@ function sellPerStar(worldIndex) {
     return total;
 }
 
+// Mundo personalizado: o índice é -1 e o custo por estrela é o que a pessoa digitou
+const CUSTOM_WORLD = -1;
+
+function isCustomWorld() {
+    return world.value === "custom";
+}
+
+function worldCostOf(worldIndex) {
+    return worldIndex === CUSTOM_WORLD
+        ? parseAmount(customWorld.value)
+        : WORLDS[worldIndex];
+}
+
 function costs(starsPerOpening, worldIndex, vipMultiplier, useSell = autoSellOn()) {
     // Custo de uma abertura
-    const cost = starsPerOpening * WORLDS[worldIndex] * vipMultiplier;
+    const cost = starsPerOpening * (worldCostOf(worldIndex) ?? 0n) * vipMultiplier;
 
-    // Dinheiro que volta com o Auto Sell
-    const sell = useSell
+    // Dinheiro que volta com o Auto Sell (mundo personalizado não tem valores de venda)
+    const sell = useSell && worldIndex !== CUSTOM_WORLD
         ? starsPerOpening * 4n * sellPerStar(worldIndex) / 10000n
         : 0n;
 
@@ -1255,13 +1286,29 @@ function calculate() {
 
     const speedIndex = Number(speed.value);
     const vipIndex = Number(vip.value);
-    const worldIndex = Number(world.value);
+    const worldIndex = isCustomWorld() ? CUSTOM_WORLD : Number(world.value);
 
-    const costPerStar = WORLDS[worldIndex];
+    // Mundo personalizado: custo por estrela digitado (precisa ser maior que zero)
+    const customCost = isCustomWorld() ? parseAmount(customWorld.value) : null;
+
+    const costPerStar = worldIndex === CUSTOM_WORLD
+        ? (customCost !== null && customCost > 0n ? customCost : undefined)
+        : WORLDS[worldIndex];
 
     // Avisos dos campos
     showHint(money, $("moneyHint"), availableMoney);
     showHint(stars, $("starsHint"), starsPerOpening);
+
+    // Campo do mundo personalizado (só aparece quando "Personalizado" está escolhido)
+    $("customWorldField").hidden = currentTab === 3 || !isCustomWorld();
+
+    if (isCustomWorld()) {
+        showHint(customWorld, $("customWorldHint"), customCost);
+
+        if (customCost === 0n) {
+            $("customWorldHint").textContent = t.customWorldHint;
+        }
+    }
 
     // Auto Sell: confere as % da aba Auto Sell
     const config = autoSellConfig();
@@ -1281,11 +1328,17 @@ function calculate() {
     });
 
     // Aviso embaixo da opção das abas principais
-    const rateOk = currentTab === 3 || !autoSellOn() || config.valid;
+    const rateOk = currentTab === 3 || !autoSellOn() || isCustomWorld() || config.valid;
     const selectHint = $("autoSellHint");
 
     selectHint.className = rateOk ? "hint" : "hint err";
     selectHint.textContent = rateOk ? t.autoSellSelectHint : t.autoSellSelectHintBad;
+
+    // Mundo personalizado não tem valores de Auto Sell
+    if (currentTab !== 3 && autoSellOn() && isCustomWorld()) {
+        selectHint.className = "hint err";
+        selectHint.textContent = t.autoSellCustom;
+    }
 
     // Validação
     const valid =
@@ -1383,7 +1436,8 @@ function calculate() {
         starsPerOpening,
         speedMultiplier,
         vipMultiplier,
-        worldIndex
+        worldIndex,
+        customCost
     );
 }
 
@@ -1454,14 +1508,26 @@ function compareWorlds(
     starsPerOpening,
     speedMultiplier,
     vipMultiplier,
-    selectedWorld
+    selectedWorld,
+    customCost
 ) {
     const t = TEXT[LANG];
 
     let rows = "";
     const longWorlds = [];
 
-    WORLDS.forEach((worldCost, index) => {
+    // Mundos do jogo + o mundo personalizado (quando está escolhido)
+    const entries = WORLDS.map((cost, index) => ({
+        cost,
+        index,
+        label: `${t.worldPrefix} ${index + 1}`
+    }));
+
+    if (selectedWorld === CUSTOM_WORLD && customCost) {
+        entries.push({ cost: customCost, index: CUSTOM_WORLD, label: t.worldCustom });
+    }
+
+    entries.forEach(({ cost: worldCost, index, label }) => {
         // Custo e Auto Sell da abertura nesse mundo
         const worldMoney4 =
             costs(starsPerOpening, index, vipMultiplier, false);
@@ -1478,7 +1544,7 @@ function compareWorlds(
             speedMultiplier[0];
 
         // Mundos com duração de um ano ou mais
-        if (worldMilliseconds >= YEAR_MS) {
+        if (worldMilliseconds >= YEAR_MS && index !== CUSTOM_WORLD) {
             longWorlds.push(index + 1);
             return;
         }
@@ -1486,7 +1552,7 @@ function compareWorlds(
         // Linha da tabela
         rows += `
             <tr${selectedWorld === index ? ' class="selected"' : ""}>
-                <td>${t.worldPrefix} ${index + 1}</td>
+                <td>${label}</td>
                 <td>${formatMoney(worldCost)}</td>
                 <td>${formatMoney(worldOpenings)}</td>
                 <td>${formatTime(worldMilliseconds)}</td>
@@ -1537,7 +1603,7 @@ function buildCopyText() {
         "⭐ " + stars.value +
         " • ⚡ " + selectedText(speed) +
         " • 👑 " + selectedText(vip),
-        currentTab !== 3 && autoSellOn() && activeRarities().length > 0
+        currentTab !== 3 && autoSellOn() && !isCustomWorld() && activeRarities().length > 0
             ? TEXT[LANG].autoSellShort.replace("{kind}", copyKinds())
             : TEXT[LANG].autoSellShortOff,
         ""
@@ -1720,6 +1786,7 @@ function resetCalculator() {
     speed.value = "0";
     vip.value = "0";
     world.value = "0";
+    customWorld.value = "0";
     autoSell.value = "1";
 
     autoSellState.common = { on: false, rate: "0" };
